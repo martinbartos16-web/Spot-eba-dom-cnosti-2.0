@@ -1384,31 +1384,67 @@
       const groupsData = await groupsRes.json();
       const groups = Array.isArray(groupsData) ? groupsData : (groupsData.Groups || groupsData.GroupContents || []);
 
+      const parseTemp = (raw) => {
+        if (raw === null || raw === undefined || raw === '') return null;
+        const num = Number(raw);
+        if (!Number.isFinite(num) || num <= -1000 || num >= 15000) return null;
+        const celsius = Math.abs(num) > 100 ? num / 100 : num;
+        return Math.round(celsius * 10) / 10;
+      };
+
       const rooms = [];
       for (const grp of groups) {
         const thermostats = grp.Thermostats || [];
         for (const t of thermostats) {
-          const serial = t.SerialNumber;
+          const serial = String(t.SerialNumber || t.ThermostatID || '');
           let kwh = 0;
           try {
-            const energyRes = await fetch(\`\${base}/EnergyUsage/GetEnergyUsage?sessionid=\${encodeURIComponent(sessionId)}&APIKEY=\${encodeURIComponent(apiKey)}&serialNumber=\${encodeURIComponent(serial)}&viewType=\${viewType}\`);
+            const energyRes = await fetch(\`\${base}/EnergyUsage/GetEnergyUsage?sessionid=\${encodeURIComponent(sessionId)}\`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                APIKEY: apiKey,
+                ThermostatID: serial,
+                History: 0,
+                ViewType: Number(viewType) || 3,
+                DateTime: new Date().toISOString()
+              })
+            });
             const energyData = await energyRes.json();
-            const entries = Array.isArray(energyData)
-              ? energyData
-              : (energyData.EnergyUsage || energyData.Usage || energyData.Data || []);
-            if (Array.isArray(entries)) {
-              kwh = entries.reduce((sum, item) => sum + (Number(item.Energy || item.Value || item.KWh || 0) / 1000), 0);
+            let entries = [];
+            if (Array.isArray(energyData?.EnergyUsage) && energyData.EnergyUsage.length > 0) {
+              entries = energyData.EnergyUsage.flatMap(g => Array.isArray(g.Usage) ? g.Usage : []);
+            } else if (Array.isArray(energyData)) {
+              entries = energyData;
+            } else if (Array.isArray(energyData?.Usage)) {
+              entries = energyData.Usage;
+            }
+            if (entries.length > 0) {
+              kwh = entries.reduce((sum, item) => {
+                if (item.EnergyKWattHour !== undefined && item.EnergyKWattHour !== null) {
+                  return sum + (Number(item.EnergyKWattHour) || 0);
+                }
+                return sum + ((Number(item.Energy || item.Value || item.KWh || 0)) / 1000);
+              }, 0);
             }
           } catch (e) {}
 
-          const roomTempRaw = t.RoomTemperature ?? t.FloorTemperature ?? null;
-          const setTempRaw = t.ComfortSetpoint ?? t.ManualModeSetpoint ?? t.SetPoint ?? null;
+          const roomTempRaw = t.FloorTemperature ?? t.RoomTemperature ?? null;
+          let setTempRaw = null;
+          if (t.RegulationMode === 3) {
+            setTempRaw = t.ManualModeSetpoint ?? t.ComfortSetpoint;
+          } else if (t.RegulationMode === 8) {
+            setTempRaw = t.EcoSetpoint ?? t.ManualModeSetpoint ?? t.ComfortSetpoint;
+          } else {
+            setTempRaw = t.ComfortSetpoint ?? t.ManualModeSetpoint ?? t.ScheduleSetpoint ?? t.SetPoint;
+          }
+
           rooms.push({
             serial,
             name: t.ThermostatName || grp.GroupName || 'Termostat',
             groupName: grp.GroupName || '',
-            roomTemp: roomTempRaw !== null ? Math.round((Number(roomTempRaw) / 100) * 10) / 10 : null,
-            setTemp: setTempRaw !== null ? Math.round((Number(setTempRaw) / 100) * 10) / 10 : null,
+            roomTemp: parseTemp(roomTempRaw),
+            setTemp: parseTemp(setTempRaw),
             heating: Boolean(t.Heating),
             online: t.Online !== false,
             kwh: Math.round(kwh * 10) / 10
@@ -2271,8 +2307,10 @@
       const heatingCount = cache.rooms.filter(r => r.heating).length;
 
       const roomsHtml = cache.rooms.map(r => {
-        const tempStr = r.roomTemp !== null ? `${decFormatter.format(r.roomTemp)} °C` : '—';
-        const setStr = r.setTemp !== null ? `cíl ${decFormatter.format(r.setTemp)} °C` : '';
+        const hasRoomTemp = r.roomTemp !== null && r.roomTemp !== undefined && Number.isFinite(Number(r.roomTemp));
+        const hasSetTemp = r.setTemp !== null && r.setTemp !== undefined && Number.isFinite(Number(r.setTemp));
+        const tempStr = hasRoomTemp ? `${decFormatter.format(Number(r.roomTemp))} °C` : '—';
+        const setStr = hasSetTemp ? `cíl ${decFormatter.format(Number(r.setTemp))} °C` : '';
         return `
           <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-800/80">
             <div class="flex items-center gap-2.5 min-w-0">
