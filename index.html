@@ -7,10 +7,15 @@
 
   <!-- iOS PWA Meta Tagy -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Spotřeba" />
-  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F4F5F9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#09090B" media="(prefers-color-scheme: dark)" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -20,30 +25,36 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Segoe UI', 'Roboto', 'sans-serif'],
           },
           colors: {
-            ios: {
-              bg: '#F2F2F7',
-              darkBg: '#000000',
-              card: '#FFFFFF',
-              darkCard: '#1C1C1E',
-              elevated: '#2C2C2E',
-              blue: '#007AFF',
-              amber: '#FF9500',
-              indigo: '#5856D6',
+            surface: {
+              light: '#F4F5F9',
+              dark: '#09090B',
+              cardLight: '#FFFFFF',
+              cardDark: '#141417',
+              elevatedDark: '#1E1E24',
+            },
+            brand: {
+              blue: '#2563EB',
+              iosBlue: '#007AFF',
+              amber: '#F59E0B',
+              indigo: '#6366F1',
               sky: '#0EA5E9',
-              green: '#34C759',
-              red: '#FF3B30',
+              emerald: '#10B981',
+              rose: '#F43F5E',
             }
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px 0 rgba(15, 23, 42, 0.03)',
+            'soft-dark': '0 8px 28px -4px rgba(0, 0, 0, 0.45)',
+            'dock': '0 10px 35px -5px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.08)',
+            'dock-dark': '0 12px 40px -5px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08)',
           }
         }
       }
     };
   </script>
-
-  <!-- Chart.js pro interaktivní grafy -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
   <style>
     /* Podpora iOS bezpečných okrajů (Dynamic Island, notch, home indicator) */
@@ -55,29 +66,34 @@
     body {
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior-y: none;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
     }
 
     .pt-safe {
       padding-top: max(1rem, var(--sat));
     }
 
-    .pb-safe {
-      padding-bottom: max(0.75rem, var(--sab));
+    .bottom-dock-offset {
+      bottom: max(0.85rem, var(--sab));
     }
 
     .main-bottom-pad {
-      padding-bottom: calc(6.5rem + var(--sab));
+      padding-bottom: calc(6.75rem + var(--sab));
     }
 
     /* Jemná animace přepínání záložek */
     .tab-panel {
-      animation: fadeSlideIn 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      animation: fadeSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     @keyframes fadeSlideIn {
       from {
         opacity: 0;
-        transform: translateY(6px);
+        transform: translateY(8px);
       }
       to {
         opacity: 1;
@@ -94,232 +110,226 @@
     input[type="number"] {
       -moz-appearance: textfield;
     }
+
+    /* Jemný scroll v modálu */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(161, 161, 170, 0.3);
+      border-radius: 9999px;
+    }
   </style>
 </head>
-<body class="bg-ios-bg dark:bg-ios-darkBg text-zinc-900 dark:text-zinc-100 font-sans min-h-screen transition-colors duration-200 selection:bg-blue-500/20">
+<body class="bg-surface-light dark:bg-surface-dark text-zinc-900 dark:text-zinc-100 font-sans min-h-screen transition-colors duration-200 selection:bg-blue-500/20">
 
-  <!-- Hlavní mobilní kontejner (na desktopu vycentrovaný ve stylu iPhone) -->
-  <div class="max-w-md mx-auto min-h-screen bg-ios-bg dark:bg-ios-darkBg relative md:border-x md:border-zinc-200/80 md:dark:border-zinc-800/80 shadow-none md:shadow-2xl">
+  <!-- Hlavní mobilní kontejner (na desktopu vycentrovaný ve stylu moderního iPhonu) -->
+  <div class="max-w-md mx-auto min-h-screen bg-surface-light dark:bg-surface-dark relative md:border-x md:border-zinc-200/80 md:dark:border-zinc-800/80 shadow-none md:shadow-2xl">
 
-    <!-- Horní lišta (iOS frosted glass header) -->
-    <header class="sticky top-0 z-30 bg-ios-bg/85 dark:bg-ios-darkBg/85 backdrop-blur-xl border-b border-zinc-200/70 dark:border-zinc-800/70 pt-safe px-5 pb-3 transition-colors">
-      <div class="flex items-center justify-between">
-        <div>
-          <p id="header-subtitle" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Domácnost</p>
-          <h1 id="header-title" class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Přehled</h1>
+    <!-- Horní lišta (moderní průsvitná hlavička) -->
+    <header class="sticky top-0 z-30 bg-surface-light/80 dark:bg-surface-dark/80 backdrop-blur-2xl pt-safe px-5 pb-3.5 transition-colors">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-brand-emerald"></span>
+            <p id="header-subtitle" class="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">Domácnost</p>
+          </div>
+          <h1 id="header-title" class="text-[26px] font-extrabold tracking-tight text-zinc-900 dark:text-white leading-tight mt-0.5">Přehled</h1>
         </div>
         <button onclick="switchTab('add')" aria-label="Rychle přidat odečet"
-          class="w-10 h-10 rounded-full bg-ios-blue text-white flex items-center justify-center shadow-sm active:scale-95 transition-transform">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          class="h-10 px-3.5 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 flex items-center gap-1.5 text-xs font-bold shadow-soft active:scale-95 transition-all shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
           </svg>
+          <span>Odečet</span>
         </button>
       </div>
     </header>
 
     <!-- Obsahová oblast záložek -->
-    <main class="px-4 pt-4 main-bottom-pad">
+    <main class="px-4 pt-2 main-bottom-pad">
 
       <!-- ========================================================= -->
       <!-- ZÁLOŽKA 1: PŘEHLED (DASHBOARD)                            -->
       <!-- ========================================================= -->
       <section id="tab-overview" class="tab-panel space-y-4">
 
-        <!-- 1. HLAVNÍ KARTA: ZÁLOHY VS. SKUTEČNOST -->
-        <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80">
-          <div class="flex items-start justify-between gap-2 mb-3">
-            <div>
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Zálohy vs. skutečnost</p>
-              <p id="balance-period-label" class="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">Sledované období</p>
-            </div>
-            <span id="balance-total-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
-              —
-            </span>
-          </div>
+        <!-- 1. HERO KARTA: ZÁLOHY VS. SKUTEČNOST -->
+        <div class="relative overflow-hidden rounded-[28px] p-5 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-800 dark:from-zinc-900 dark:via-[#16161D] dark:to-[#1C1C26] text-white shadow-soft-dark border border-white/10">
+          <!-- Jemná dekorativní záře v pozadí -->
+          <div class="pointer-events-none absolute -top-14 -right-14 w-44 h-44 rounded-full bg-blue-500/20 blur-3xl"></div>
+          <div class="pointer-events-none absolute -bottom-16 -left-10 w-40 h-40 rounded-full bg-emerald-500/15 blur-3xl"></div>
 
-          <div class="flex items-baseline justify-between mb-4">
-            <div>
-              <p id="balance-total-amount" class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">—</p>
-              <p id="balance-total-sub" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Celková bilance</p>
+          <div class="relative z-10">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-widest text-zinc-400">Zálohy vs. skutečnost</p>
+                <p id="balance-period-label" class="text-[11px] text-zinc-400/90 mt-0.5">Sledované období</p>
+              </div>
+              <span id="balance-total-badge" class="text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-zinc-200 backdrop-blur-md">
+                —
+              </span>
             </div>
-            <div class="text-right text-xs text-zinc-500 dark:text-zinc-400 space-y-0.5">
-              <p>Náklady: <strong id="balance-total-cost" class="text-zinc-800 dark:text-zinc-200">—</strong></p>
-              <p>Zálohy: <strong id="balance-total-deposit" class="text-zinc-800 dark:text-zinc-200">—</strong></p>
-            </div>
-          </div>
 
-          <!-- Progress bary: Elektřina a Voda zvlášť -->
-          <div class="space-y-3.5 pt-3.5 border-t border-zinc-100 dark:border-zinc-800">
-            <!-- Elektřina bilance -->
-            <div>
-              <div class="flex items-center justify-between text-xs mb-1.5">
-                <span class="font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-amber-500"></span> Elektřina
-                </span>
-                <span id="bal-elec-status" class="font-bold">—</span>
+            <div class="flex items-end justify-between gap-3 mb-5">
+              <div>
+                <p id="balance-total-amount" class="text-4xl font-extrabold tracking-tight tabular-nums text-white leading-none">—</p>
+                <p id="balance-total-sub" class="text-xs text-zinc-400 mt-1.5">Celková bilance</p>
               </div>
-              <div class="w-full h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-                <div id="bal-elec-bar" class="h-full rounded-full bg-ios-green transition-all duration-500" style="width: 0%"></div>
-              </div>
-              <div class="flex items-center justify-between text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">
-                <span id="bal-elec-cost">Skutečnost: —</span>
-                <span id="bal-elec-deposit">Zálohy: —</span>
+              <div class="text-right text-xs space-y-1 bg-white/5 border border-white/10 rounded-2xl px-3 py-2 backdrop-blur-sm shrink-0">
+                <p class="text-zinc-400">Náklady <strong id="balance-total-cost" class="text-white tabular-nums ml-1">—</strong></p>
+                <p class="text-zinc-400">Zálohy <strong id="balance-total-deposit" class="text-white tabular-nums ml-1">—</strong></p>
               </div>
             </div>
 
-            <!-- Voda bilance -->
-            <div>
-              <div class="flex items-center justify-between text-xs mb-1.5">
-                <span class="font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-sky-500"></span> Voda
-                </span>
-                <span id="bal-water-status" class="font-bold">—</span>
+            <!-- Progress bary: Elektřina a Voda zvlášť -->
+            <div class="grid grid-cols-1 gap-3 pt-4 border-t border-white/10">
+              <!-- Elektřina bilance -->
+              <div class="bg-white/[0.04] rounded-2xl p-3 border border-white/[0.06]">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <span class="font-semibold text-zinc-200 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]"></span> Elektřina
+                  </span>
+                  <span id="bal-elec-status" class="font-bold tabular-nums">—</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div id="bal-elec-bar" class="h-full rounded-full bg-brand-emerald transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-zinc-400 mt-1.5 tabular-nums">
+                  <span id="bal-elec-cost">Skutečnost: —</span>
+                  <span id="bal-elec-deposit">Zaplaceno: —</span>
+                </div>
               </div>
-              <div class="w-full h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-                <div id="bal-water-bar" class="h-full rounded-full bg-ios-green transition-all duration-500" style="width: 0%"></div>
-              </div>
-              <div class="flex items-center justify-between text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">
-                <span id="bal-water-cost">Skutečnost: —</span>
-                <span id="bal-water-deposit">Zálohy: —</span>
+
+              <!-- Voda bilance -->
+              <div class="bg-white/[0.04] rounded-2xl p-3 border border-white/[0.06]">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <span class="font-semibold text-zinc-200 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.7)]"></span> Voda
+                  </span>
+                  <span id="bal-water-status" class="font-bold tabular-nums">—</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div id="bal-water-bar" class="h-full rounded-full bg-brand-emerald transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-zinc-400 mt-1.5 tabular-nums">
+                  <span id="bal-water-cost">Skutečnost: —</span>
+                  <span id="bal-water-deposit">Zaplaceno: —</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 2. KARTA ELEKTŘINA (VT + NT) -->
-        <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+        <!-- 2. WIDGET: SVOZ ODPADU 2027 (ZDABOŘ) -->
+        <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-emerald-500/12 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                </svg>
+              </div>
+              <div>
+                <h2 class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Svoz odpadu – Zdaboř</h2>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Harmonogram 2027 • 6:00–14:30</p>
+              </div>
+            </div>
+            <button onclick="openWasteCalendarModal()"
+              class="text-xs font-semibold text-brand-iosBlue bg-blue-500/10 hover:bg-blue-500/15 px-3.5 py-2 rounded-xl active:scale-95 transition shrink-0">
+              Kalendář
+            </button>
+          </div>
+
+          <!-- Nejbližší svozy -->
+          <div id="waste-widget-upcoming" class="space-y-2.5">
+            <!-- Plní se dynamicky v JS -->
+          </div>
+
+          <!-- Kompaktní legenda -->
+          <div class="mt-3.5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-zinc-800 dark:bg-zinc-200"></span>Komunální</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Plast</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-500"></span>Papír</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-800 dark:bg-amber-600"></span>BIO</span>
+          </div>
+        </div>
+
+        <!-- 3. KARTA ELEKTŘINA (VT + NT) -->
+        <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-amber-500/12 dark:bg-amber-500/15 text-amber-500 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
                 </svg>
               </div>
               <div>
-                <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">Elektřina (VT + NT)</h2>
-                <p id="elec-last-date" class="text-xs text-zinc-500 dark:text-zinc-400">Bez záznamu</p>
+                <h2 class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Elektřina (VT + NT)</h2>
+                <p id="elec-last-date" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Bez záznamu</p>
               </div>
             </div>
-            <span id="elec-trend-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full"></span>
+            <span id="elec-trend-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full tabular-nums"></span>
           </div>
 
-          <div class="flex items-baseline justify-between gap-2">
+          <div class="flex items-baseline justify-between gap-2 pb-4 border-b border-zinc-100 dark:border-zinc-800/80">
             <div>
-              <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-0.5">Poslední spotřeba</p>
-              <p id="elec-last-consumption" class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">—</p>
+              <p class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-0.5">Poslední spotřeba</p>
+              <p id="elec-last-consumption" class="text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-white tabular-nums">—</p>
             </div>
             <div class="text-right">
-              <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-0.5">Odhadovaná cena</p>
-              <p id="elec-last-cost" class="text-xl font-bold tracking-tight text-amber-600 dark:text-amber-400">—</p>
+              <p class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-0.5">Odhadovaná cena</p>
+              <p id="elec-last-cost" class="text-xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400 tabular-nums">—</p>
             </div>
           </div>
 
           <!-- Rozpis VT a NT -->
-          <div class="grid grid-cols-2 gap-2.5 mt-3.5">
-            <div class="rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 px-3 py-2">
-              <div class="flex items-center justify-between text-[11px] font-medium text-amber-700 dark:text-amber-300">
-                <span>Vysoký tarif (VT)</span>
-              </div>
-              <p id="elec-last-vt-diff" class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5">—</p>
-              <p id="elec-last-vt-val" class="text-[11px] text-zinc-500 dark:text-zinc-400">Stav: —</p>
+          <div class="grid grid-cols-2 gap-2.5 mt-4">
+            <div class="rounded-2xl bg-amber-500/[0.08] dark:bg-amber-500/10 border border-amber-500/15 px-3.5 py-2.5">
+              <p class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Vysoký tarif (VT)</p>
+              <p id="elec-last-vt-diff" class="text-base font-bold text-zinc-900 dark:text-white mt-0.5 tabular-nums">—</p>
+              <p id="elec-last-vt-val" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums">Stav: —</p>
             </div>
-            <div class="rounded-2xl bg-indigo-500/10 dark:bg-indigo-500/15 px-3 py-2">
-              <div class="flex items-center justify-between text-[11px] font-medium text-indigo-700 dark:text-indigo-300">
-                <span>Nízký tarif (NT)</span>
-              </div>
-              <p id="elec-last-nt-diff" class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5">—</p>
-              <p id="elec-last-nt-val" class="text-[11px] text-zinc-500 dark:text-zinc-400">Stav: —</p>
+            <div class="rounded-2xl bg-indigo-500/[0.08] dark:bg-indigo-500/10 border border-indigo-500/15 px-3.5 py-2.5">
+              <p class="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">Nízký tarif (NT)</p>
+              <p id="elec-last-nt-diff" class="text-base font-bold text-zinc-900 dark:text-white mt-0.5 tabular-nums">—</p>
+              <p id="elec-last-nt-val" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums">Stav: —</p>
             </div>
           </div>
         </div>
 
-        <!-- 3. KARTA VODA -->
-        <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-2xl bg-sky-500/15 text-sky-500 flex items-center justify-center">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <!-- 4. KARTA VODA -->
+        <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-sky-500/12 dark:bg-sky-500/15 text-sky-500 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.25c-4.5 5.4-7.5 8.85-7.5 12.45a7.5 7.5 0 0015 0c0-3.6-3-7.05-7.5-12.45z" />
                 </svg>
               </div>
               <div>
-                <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">Voda</h2>
-                <p id="water-last-date" class="text-xs text-zinc-500 dark:text-zinc-400">Bez záznamu</p>
+                <h2 class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Voda</h2>
+                <p id="water-last-date" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Bez záznamu</p>
               </div>
             </div>
-            <span id="water-trend-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full"></span>
+            <span id="water-trend-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full tabular-nums"></span>
           </div>
 
-          <div class="flex items-baseline justify-between gap-2">
+          <div class="flex items-baseline justify-between gap-2 pb-4 border-b border-zinc-100 dark:border-zinc-800/80">
             <div>
-              <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-0.5">Poslední spotřeba</p>
-              <p id="water-last-consumption" class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">—</p>
+              <p class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-0.5">Poslední spotřeba</p>
+              <p id="water-last-consumption" class="text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-white tabular-nums">—</p>
             </div>
             <div class="text-right">
-              <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-0.5">Odhadovaná cena</p>
-              <p id="water-last-cost" class="text-xl font-bold tracking-tight text-sky-600 dark:text-sky-400">—</p>
+              <p class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-0.5">Odhadovaná cena</p>
+              <p id="water-last-cost" class="text-xl font-extrabold tracking-tight text-sky-600 dark:text-sky-400 tabular-nums">—</p>
             </div>
           </div>
 
-          <div class="mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Aktuální stav vodoměru</span>
-            <span id="water-last-value" class="font-semibold text-zinc-800 dark:text-zinc-200">—</span>
-          </div>
-        </div>
-
-        <!-- 4. INTERAKTIVNÍ GRAF -->
-        <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80">
-          <div class="flex items-center justify-between mb-3.5">
-            <h3 class="text-base font-semibold text-zinc-900 dark:text-white">Přehled v grafu</h3>
-            <button id="chart-style-toggle" onclick="toggleChartStyle()"
-              class="text-xs font-semibold text-ios-blue bg-ios-blue/10 px-2.5 py-1.5 rounded-xl active:opacity-70 transition">
-              Čárový
-            </button>
-          </div>
-
-          <!-- Přepínač měřiče: Elektřina / Voda -->
-          <div class="grid grid-cols-2 p-1 rounded-2xl bg-zinc-100 dark:bg-zinc-800/90 mb-2.5">
-            <button id="chart-seg-electricity" onclick="setChartMeter('electricity')"
-              class="py-2 text-xs font-semibold rounded-xl transition-all bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm">
-              Elektřina
-            </button>
-            <button id="chart-seg-water" onclick="setChartMeter('water')"
-              class="py-2 text-xs font-semibold rounded-xl transition-all text-zinc-500 dark:text-zinc-400">
-              Voda
-            </button>
-          </div>
-
-          <!-- Přepínač metriky: Spotřeba / Náklady vs. Záloha -->
-          <div class="grid grid-cols-2 p-1 rounded-2xl bg-zinc-100 dark:bg-zinc-800/90 mb-4">
-            <button id="chart-metric-consumption" onclick="setChartMetric('consumption')"
-              class="py-1.5 text-[11px] font-semibold rounded-xl transition-all bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm">
-              Spotřeba (kWh / m³)
-            </button>
-            <button id="chart-metric-finance" onclick="setChartMetric('finance')"
-              class="py-1.5 text-[11px] font-semibold rounded-xl transition-all text-zinc-500 dark:text-zinc-400">
-              Náklady vs. Zaplacené zálohy
-            </button>
-          </div>
-
-          <!-- Plátno grafu -->
-          <div class="relative h-60 w-full">
-            <canvas id="consumptionChart"></canvas>
-            <div id="chart-empty-state" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center px-4">
-              <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">Nedostatek dat pro graf</p>
-              <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-1">Zadejte alespoň 2 odečty pro vykreslení vývoje.</p>
-            </div>
-          </div>
-
-          <!-- Souhrn pod grafem -->
-          <div class="mt-4 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 grid grid-cols-2 gap-3 text-center">
-            <div class="bg-zinc-50 dark:bg-zinc-800/60 rounded-2xl p-2.5">
-              <p id="chart-summary-label-1" class="text-[11px] text-zinc-500 dark:text-zinc-400">Celkem v grafu</p>
-              <p id="chart-summary-val-1" class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5">—</p>
-            </div>
-            <div class="bg-zinc-50 dark:bg-zinc-800/60 rounded-2xl p-2.5">
-              <p id="chart-summary-label-2" class="text-[11px] text-zinc-500 dark:text-zinc-400">Celková cena</p>
-              <p id="chart-summary-val-2" class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5">—</p>
-            </div>
+          <div class="mt-3.5 flex items-center justify-between text-xs">
+            <span class="text-zinc-500 dark:text-zinc-400">Aktuální stav vodoměru</span>
+            <span id="water-last-value" class="font-bold text-zinc-900 dark:text-zinc-100 bg-sky-500/10 text-sky-700 dark:text-sky-300 px-2.5 py-1 rounded-xl tabular-nums">—</span>
           </div>
         </div>
 
@@ -332,18 +342,18 @@
 
         <form id="reading-form" class="space-y-4" novalidate>
 
-          <!-- Segmentový přepínač iOS styl: Elektřina / Voda -->
-          <div class="grid grid-cols-2 p-1 rounded-2xl bg-zinc-200/80 dark:bg-zinc-800/90">
+          <!-- Segmentový přepínač: Elektřina / Voda -->
+          <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-zinc-200/75 dark:bg-zinc-800/90">
             <button type="button" id="form-meter-electricity" onclick="selectFormMeter('electricity')"
-              class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-semibold text-sm transition-all bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm">
-              <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              class="flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-sm transition-all bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm">
+              <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
               </svg>
               Elektřina
             </button>
             <button type="button" id="form-meter-water" onclick="selectFormMeter('water')"
-              class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-semibold text-sm transition-all text-zinc-500 dark:text-zinc-400">
-              <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              class="flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-sm transition-all text-zinc-500 dark:text-zinc-400">
+              <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.25c-4.5 5.4-7.5 8.85-7.5 12.45a7.5 7.5 0 0015 0c0-3.6-3-7.05-7.5-12.45z" />
               </svg>
               Voda
@@ -352,100 +362,102 @@
           <input type="hidden" id="input-meter-type" value="electricity" />
 
           <!-- Formulářová karta -->
-          <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80 space-y-4">
+          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-5">
 
             <!-- Datum odečtu -->
             <div>
-              <label for="input-date" class="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+              <label for="input-date" class="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2">
                 Datum odečtu
               </label>
               <input type="date" id="input-date" required
-                class="w-full px-4 py-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-medium text-base focus:outline-none focus:ring-2 focus:ring-ios-blue transition" />
+                class="w-full px-4 py-3.5 rounded-2xl bg-zinc-100/90 dark:bg-zinc-800/90 text-zinc-900 dark:text-white font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-brand-iosBlue transition" />
             </div>
 
             <!-- Pole pro ELEKTŘINU (VT a NT) -->
             <div id="fields-electricity" class="space-y-4">
               <!-- Stav VT -->
-              <div>
-                <label for="input-vt" class="block text-xs font-semibold text-amber-600 dark:text-amber-400 mb-1.5">
+              <div class="p-3.5 rounded-2xl bg-amber-500/[0.06] dark:bg-amber-500/10 border border-amber-500/15">
+                <label for="input-vt" class="block text-xs font-bold text-amber-700 dark:text-amber-300 mb-2">
                   Stav VT – Vysoký tarif
                 </label>
                 <div class="relative">
                   <input type="text" inputmode="decimal" id="input-vt" placeholder="např. 11580" autocomplete="off"
-                    class="w-full pl-4 pr-14 py-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-lg tracking-tight focus:outline-none focus:ring-2 focus:ring-amber-500 transition" />
-                  <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">kWh</span>
+                    class="w-full pl-4 pr-14 py-3.5 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-extrabold text-xl tracking-tight tabular-nums border border-zinc-200/70 dark:border-zinc-700/70 focus:outline-none focus:ring-2 focus:ring-amber-500 transition" />
+                  <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">kWh</span>
                 </div>
-                <p id="prev-vt-hint" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1.5 pl-1">Předchozí stav: —</p>
+                <p id="prev-vt-hint" class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mt-2 pl-1 tabular-nums">Předchozí stav: —</p>
               </div>
 
               <!-- Stav NT -->
-              <div>
-                <label for="input-nt" class="block text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-1.5">
+              <div class="p-3.5 rounded-2xl bg-indigo-500/[0.06] dark:bg-indigo-500/10 border border-indigo-500/15">
+                <label for="input-nt" class="block text-xs font-bold text-indigo-700 dark:text-indigo-300 mb-2">
                   Stav NT – Nízký tarif
                 </label>
                 <div class="relative">
                   <input type="text" inputmode="decimal" id="input-nt" placeholder="např. 24590" autocomplete="off"
-                    class="w-full pl-4 pr-14 py-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-lg tracking-tight focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
-                  <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">kWh</span>
+                    class="w-full pl-4 pr-14 py-3.5 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-extrabold text-xl tracking-tight tabular-nums border border-zinc-200/70 dark:border-zinc-700/70 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                  <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">kWh</span>
                 </div>
-                <p id="prev-nt-hint" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1.5 pl-1">Předchozí stav: —</p>
+                <p id="prev-nt-hint" class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mt-2 pl-1 tabular-nums">Předchozí stav: —</p>
               </div>
             </div>
 
             <!-- Pole pro VODU -->
-            <div id="fields-water" class="hidden space-y-2">
-              <label for="input-water" class="block text-xs font-semibold text-sky-600 dark:text-sky-400 mb-1.5">
-                Stav vodoměru
-              </label>
-              <div class="relative">
-                <input type="text" inputmode="decimal" id="input-water" placeholder="např. 422,8" autocomplete="off"
-                  class="w-full pl-4 pr-14 py-3.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-lg tracking-tight focus:outline-none focus:ring-2 focus:ring-sky-500 transition" />
-                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">m³</span>
+            <div id="fields-water" class="hidden">
+              <div class="p-3.5 rounded-2xl bg-sky-500/[0.06] dark:bg-sky-500/10 border border-sky-500/15">
+                <label for="input-water" class="block text-xs font-bold text-sky-700 dark:text-sky-300 mb-2">
+                  Stav vodoměru
+                </label>
+                <div class="relative">
+                  <input type="text" inputmode="decimal" id="input-water" placeholder="např. 422,8" autocomplete="off"
+                    class="w-full pl-4 pr-14 py-3.5 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-extrabold text-xl tracking-tight tabular-nums border border-zinc-200/70 dark:border-zinc-700/70 focus:outline-none focus:ring-2 focus:ring-sky-500 transition" />
+                  <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">m³</span>
+                </div>
+                <p id="prev-water-hint" class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mt-2 pl-1 tabular-nums">Předchozí stav: —</p>
               </div>
-              <p id="prev-water-hint" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1.5 pl-1">Předchozí stav: —</p>
             </div>
 
             <!-- ŽIVÝ NÁHLED VÝPOČTU -->
-            <div id="live-calc-box" class="hidden rounded-2xl p-4 bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700/70 space-y-2">
+            <div id="live-calc-box" class="hidden rounded-2xl p-4 bg-zinc-900 dark:bg-zinc-800/90 text-white space-y-2.5 shadow-sm">
               <div class="flex items-center justify-between text-xs">
-                <span class="text-zinc-500 dark:text-zinc-400">Spotřeba za období</span>
-                <span id="live-diff-main" class="font-bold text-zinc-900 dark:text-white">—</span>
+                <span class="text-zinc-400">Spotřeba za období</span>
+                <span id="live-diff-main" class="font-bold text-white tabular-nums">—</span>
               </div>
-              <div id="live-diff-breakdown-row" class="hidden flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
+              <div id="live-diff-breakdown-row" class="hidden flex items-center justify-between text-[11px] text-zinc-400">
                 <span>Rozpis tarifů</span>
-                <span id="live-diff-breakdown">—</span>
+                <span id="live-diff-breakdown" class="tabular-nums">—</span>
               </div>
               <div class="flex items-center justify-between text-xs">
-                <span class="text-zinc-500 dark:text-zinc-400">Odhadovaná cena</span>
-                <span id="live-diff-cost" class="font-bold text-zinc-900 dark:text-white">—</span>
+                <span class="text-zinc-400">Odhadovaná cena</span>
+                <span id="live-diff-cost" class="font-bold text-white tabular-nums">—</span>
               </div>
-              <div class="pt-2 border-t border-zinc-200/70 dark:border-zinc-700/70 flex items-center justify-between text-xs">
-                <span id="live-deposit-label" class="text-zinc-500 dark:text-zinc-400">Poměrná záloha</span>
-                <span id="live-deposit-val" class="font-semibold text-zinc-700 dark:text-zinc-300">—</span>
+              <div class="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs">
+                <span id="live-deposit-label" class="text-zinc-400">Poměrná záloha</span>
+                <span id="live-deposit-val" class="font-semibold text-zinc-200 tabular-nums">—</span>
               </div>
               <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold text-zinc-700 dark:text-zinc-300">Bilance období</span>
-                <span id="live-balance-val" class="font-bold">—</span>
+                <span class="font-semibold text-zinc-300">Bilance období</span>
+                <span id="live-balance-val" class="font-extrabold tabular-nums">—</span>
               </div>
-              <p id="live-diff-warning" class="hidden text-xs font-semibold text-ios-red pt-1">
+              <p id="live-diff-warning" class="hidden text-xs font-semibold text-rose-400 pt-1">
                 Upozornění: Nový stav je nižší než předchozí zaznamenaný odečet.
               </p>
             </div>
 
             <!-- Poznámka -->
             <div>
-              <label for="input-note" class="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+              <label for="input-note" class="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2">
                 Poznámka <span class="font-normal text-zinc-400">(volitelné)</span>
               </label>
               <input type="text" id="input-note" placeholder="např. Měsíční odečet, vyúčtování..." maxlength="80"
-                class="w-full px-4 py-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-ios-blue transition" />
+                class="w-full px-4 py-3.5 rounded-2xl bg-zinc-100/90 dark:bg-zinc-800/90 text-zinc-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-iosBlue transition" />
             </div>
 
           </div>
 
           <!-- Tlačítko uložit -->
           <button type="submit"
-            class="w-full py-4 rounded-2xl bg-ios-blue text-white font-semibold text-base shadow-md shadow-blue-500/20 active:scale-[0.98] transition-all">
+            class="w-full py-4 rounded-2xl bg-brand-iosBlue text-white font-bold text-base shadow-lg shadow-blue-500/25 active:scale-[0.98] transition-all">
             Uložit odečet
           </button>
 
@@ -458,25 +470,28 @@
       <section id="tab-deposits" class="tab-panel hidden space-y-4">
 
         <!-- Souhrnná karta zaplacených záloh -->
-        <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80">
-          <div class="flex items-start justify-between gap-2 mb-2">
-            <div>
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Celkem zaplaceno od července 2026</p>
-              <p id="deposits-total-sum" class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white mt-1">0 Kč</p>
+        <div class="relative overflow-hidden rounded-[26px] p-5 bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-soft">
+          <div class="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-white/15 blur-2xl"></div>
+          <div class="relative z-10">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-widest text-blue-100/80">Celkem zaplaceno od 07/2026</p>
+                <p id="deposits-total-sum" class="text-3xl font-extrabold tracking-tight tabular-nums mt-1">0 Kč</p>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/15 text-white backdrop-blur-sm">
+                Splatnost 14. dne
+              </span>
             </div>
-            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-ios-blue/10 text-ios-blue">
-              Splatnost 14. dne
-            </span>
-          </div>
 
-          <div class="grid grid-cols-2 gap-2.5 mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
-            <div class="rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 px-3 py-2">
-              <p class="text-[11px] font-medium text-amber-700 dark:text-amber-300">Elektřina celkem</p>
-              <p id="deposits-elec-sum" class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5">0 Kč</p>
-            </div>
-            <div class="rounded-2xl bg-sky-500/10 dark:bg-sky-500/15 px-3 py-2">
-              <p class="text-[11px] font-medium text-sky-700 dark:text-sky-300">Voda celkem</p>
-              <p id="deposits-water-sum" class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5">0 Kč</p>
+            <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3.5 border-t border-white/15">
+              <div class="rounded-2xl bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
+                <p class="text-[11px] font-medium text-blue-100">Elektřina celkem</p>
+                <p id="deposits-elec-sum" class="text-base font-extrabold text-white mt-0.5 tabular-nums">0 Kč</p>
+              </div>
+              <div class="rounded-2xl bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
+                <p class="text-[11px] font-medium text-blue-100">Voda celkem</p>
+                <p id="deposits-water-sum" class="text-base font-extrabold text-white mt-0.5 tabular-nums">0 Kč</p>
+              </div>
             </div>
           </div>
         </div>
@@ -486,7 +501,7 @@
 
         <!-- Tlačítko pro přidání dalšího měsíce -->
         <button onclick="addNextDepositMonth()"
-          class="w-full py-3.5 rounded-2xl bg-ios-card dark:bg-ios-darkCard border border-dashed border-zinc-300 dark:border-zinc-700 text-ios-blue font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition">
+          class="w-full py-3.5 rounded-2xl bg-surface-cardLight dark:bg-surface-cardDark border border-dashed border-zinc-300 dark:border-zinc-700 text-brand-iosBlue font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition shadow-2xs">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
           </svg>
@@ -501,17 +516,17 @@
       <section id="tab-history" class="tab-panel hidden space-y-4">
 
         <!-- Filtr: Vše / Elektřina / Voda -->
-        <div class="grid grid-cols-3 p-1 rounded-2xl bg-zinc-200/80 dark:bg-zinc-800/90">
+        <div class="grid grid-cols-3 p-1 rounded-2xl bg-zinc-200/75 dark:bg-zinc-800/90">
           <button id="filter-all" onclick="setHistoryFilter('all')"
-            class="py-2 text-xs font-semibold rounded-xl transition-all bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm">
+            class="py-2 text-xs font-bold rounded-xl transition-all bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm">
             Vše
           </button>
           <button id="filter-electricity" onclick="setHistoryFilter('electricity')"
-            class="py-2 text-xs font-semibold rounded-xl transition-all text-zinc-500 dark:text-zinc-400">
+            class="py-2 text-xs font-bold rounded-xl transition-all text-zinc-500 dark:text-zinc-400">
             Elektřina
           </button>
           <button id="filter-water" onclick="setHistoryFilter('water')"
-            class="py-2 text-xs font-semibold rounded-xl transition-all text-zinc-500 dark:text-zinc-400">
+            class="py-2 text-xs font-bold rounded-xl transition-all text-zinc-500 dark:text-zinc-400">
             Voda
           </button>
         </div>
@@ -520,116 +535,120 @@
         <div id="history-list" class="space-y-3"></div>
 
         <!-- Prázdný stav -->
-        <div id="history-empty" class="hidden bg-ios-card dark:bg-ios-darkCard rounded-3xl p-8 text-center border border-zinc-200/60 dark:border-zinc-800/80">
+        <div id="history-empty" class="hidden bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-10 text-center border border-zinc-200/70 dark:border-zinc-800/80 shadow-soft">
           <div class="w-12 h-12 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-400 mx-auto flex items-center justify-center mb-3">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">Zatím žádné odečty</p>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Přidejte první stav elektroměru nebo vodoměru v záložce Přidat.</p>
+          <p class="text-sm font-bold text-zinc-800 dark:text-zinc-200">Zatím žádné odečty</p>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Přidejte první stav elektroměru nebo vodoměru v záložce Odečet.</p>
         </div>
 
       </section>
 
       <!-- ========================================================= -->
-      <!-- ZÁLOŽKA 4: NASTAVENÍ                                      -->
+      <!-- ZÁLOŽKA 5: NASTAVENÍ                                      -->
       <!-- ========================================================= -->
       <section id="tab-settings" class="tab-panel hidden space-y-4">
 
-        <!-- Ceny energií -->
-        <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80 space-y-3.5">
-          <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Ceny energií</h3>
+        <!-- Ceny energií & Zálohy -->
+        <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-amber-500/12 text-amber-500 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Ceny energií a výchozí zálohy</h3>
+          </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label for="setting-vt-price" class="block text-[11px] font-semibold text-amber-600 dark:text-amber-400 mb-1">
+              <label for="setting-vt-price" class="block text-[11px] font-semibold text-amber-600 dark:text-amber-400 mb-1.5">
                 Elektřina VT (Kč/kWh)
               </label>
               <input type="text" inputmode="decimal" id="setting-vt-price"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-ios-blue" />
+                class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
             </div>
             <div>
-              <label for="setting-nt-price" class="block text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 mb-1">
+              <label for="setting-nt-price" class="block text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 mb-1.5">
                 Elektřina NT (Kč/kWh)
               </label>
               <input type="text" inputmode="decimal" id="setting-nt-price"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-ios-blue" />
+                class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
             </div>
           </div>
 
           <div>
-            <label for="setting-water-price" class="block text-[11px] font-semibold text-sky-600 dark:text-sky-400 mb-1">
+            <label for="setting-water-price" class="block text-[11px] font-semibold text-sky-600 dark:text-sky-400 mb-1.5">
               Voda (Kč/m³)
             </label>
             <input type="text" inputmode="decimal" id="setting-water-price"
-              class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-ios-blue" />
+              class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
           </div>
-        </div>
 
-        <!-- Měsíční zálohy -->
-        <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80 space-y-3.5">
-          <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Měsíční zálohy</h3>
-
-          <div class="grid grid-cols-2 gap-3">
+          <div class="pt-3 border-t border-zinc-100 dark:border-zinc-800/80 grid grid-cols-2 gap-3">
             <div>
-              <label for="setting-elec-deposit" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
-                Elektřina (Kč/měsíc)
+              <label for="setting-elec-deposit" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                Záloha elektřina (Kč)
               </label>
               <input type="text" inputmode="decimal" id="setting-elec-deposit"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-ios-blue" />
+                class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
             </div>
             <div>
-              <label for="setting-water-deposit" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
-                Voda (Kč/měsíc)
+              <label for="setting-water-deposit" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                Záloha voda (Kč)
               </label>
               <input type="text" inputmode="decimal" id="setting-water-deposit"
-                class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-ios-blue" />
+                class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
             </div>
           </div>
 
           <button onclick="saveFinancialSettings()"
-            class="w-full py-3 rounded-2xl bg-ios-blue text-white font-semibold text-sm active:scale-[0.98] transition">
+            class="w-full py-3.5 rounded-2xl bg-brand-iosBlue text-white font-bold text-sm shadow-md shadow-blue-500/20 active:scale-[0.98] transition">
             Uložit ceny a zálohy
           </button>
         </div>
 
         <!-- Vzhled -->
-        <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80 space-y-3">
+        <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-3">
           <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Vzhled aplikace</h3>
           <div class="grid grid-cols-3 p-1 rounded-2xl bg-zinc-100 dark:bg-zinc-800">
-            <button id="theme-light" onclick="setTheme('light')" class="py-2 text-xs font-semibold rounded-xl transition">Světlý</button>
-            <button id="theme-dark" onclick="setTheme('dark')" class="py-2 text-xs font-semibold rounded-xl transition">Tmavý</button>
-            <button id="theme-system" onclick="setTheme('system')" class="py-2 text-xs font-semibold rounded-xl transition">Systém</button>
+            <button id="theme-light" onclick="setTheme('light')" class="py-2 text-xs font-bold rounded-xl transition">Světlý</button>
+            <button id="theme-dark" onclick="setTheme('dark')" class="py-2 text-xs font-bold rounded-xl transition">Tmavý</button>
+            <button id="theme-system" onclick="setTheme('system')" class="py-2 text-xs font-bold rounded-xl transition">Systém</button>
           </div>
         </div>
 
         <!-- Záloha a export -->
-        <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80 space-y-3">
-          <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Záloha a export dat</h3>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400">
-            Data jsou bezpečně uložena přímo ve vašem zařízení. Doporučujeme občas stáhnout zálohu.
-          </p>
+        <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-3">
+          <div>
+            <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Záloha a export dat</h3>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+              Data jsou uložena lokálně ve vašem zařízení. Občas si stáhněte zálohu.
+            </p>
+          </div>
 
           <div class="grid grid-cols-2 gap-2.5">
             <button onclick="exportJSON()"
-              class="py-3 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
-              <svg class="w-4 h-4 text-ios-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              class="py-3 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <svg class="w-4 h-4 text-brand-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
               </svg>
               Export JSON
             </button>
             <button onclick="exportCSV()"
-              class="py-3 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
-              <svg class="w-4 h-4 text-ios-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              class="py-3 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <svg class="w-4 h-4 text-brand-emerald" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125" />
               </svg>
               Export CSV
             </button>
           </div>
 
-          <label class="w-full py-3 px-4 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition">
-            <svg class="w-4 h-4 text-ios-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <label class="w-full py-3 px-4 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition">
+            <svg class="w-4 h-4 text-brand-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
             </svg>
             Obnovit ze zálohy (JSON)
@@ -638,22 +657,16 @@
         </div>
 
         <!-- Správa dat -->
-        <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80 space-y-2.5">
+        <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-2.5">
           <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Správa dat</h3>
           <button onclick="confirmAction('demo')"
-            class="w-full py-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-semibold text-xs active:scale-[0.98] transition">
+            class="w-full py-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold text-xs active:scale-[0.98] transition">
             Nahrát ukázková data (od července 2026)
           </button>
           <button onclick="confirmAction('clear')"
-            class="w-full py-3 rounded-2xl bg-red-500/10 text-ios-red font-semibold text-xs active:scale-[0.98] transition">
+            class="w-full py-3 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold text-xs active:scale-[0.98] transition">
             Vymazat všechna data
           </button>
-        </div>
-
-        <!-- Tip pro iPhone -->
-        <div class="rounded-3xl p-4 bg-zinc-200/50 dark:bg-zinc-900/70 text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-          <p class="font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Jak přidat na plochu iPhonu</p>
-          Otevřete stránku v <strong>Safari</strong>, klepněte dole na ikonu <strong>Sdílet</strong> a vyberte <strong>Přidat na plochu</strong>. Aplikace se pak otevře na celou obrazovku bez lišt prohlížeče.
         </div>
 
       </section>
@@ -661,73 +674,163 @@
     </main>
 
     <!-- ========================================================= -->
-    <!-- SPODNÍ NAVIGAČNÍ LIŠTA (iOS Tab Bar)                      -->
+    <!-- PLOVOUCÍ SPODNÍ NAVIGAČNÍ LIŠTA (Floating Pill Dock)      -->
     <!-- ========================================================= -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-xl border-t border-zinc-200/70 dark:border-zinc-800/80 pb-safe pt-2 px-1">
-      <div class="grid grid-cols-5 gap-0.5">
+    <div class="fixed bottom-dock-offset left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-[416px] z-40">
+      <nav class="bg-white/85 dark:bg-zinc-900/85 backdrop-blur-2xl rounded-[26px] p-1.5 shadow-dock dark:shadow-dock-dark border border-zinc-200/70 dark:border-zinc-800/80">
+        <div class="grid grid-cols-5 gap-1">
 
-        <button id="nav-overview" onclick="switchTab('overview')"
-          class="flex flex-col items-center justify-center py-1 rounded-xl text-ios-blue transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-          </svg>
-          <span class="text-[10px] font-semibold mt-0.5">Přehled</span>
-        </button>
+          <button id="nav-overview" onclick="switchTab('overview')"
+            class="flex flex-col items-center justify-center py-2 rounded-2xl transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+            <span class="text-[10px] font-semibold mt-0.5">Přehled</span>
+          </button>
 
-        <button id="nav-add" onclick="switchTab('add')"
-          class="flex flex-col items-center justify-center py-1 rounded-xl text-zinc-400 dark:text-zinc-500 transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span class="text-[10px] font-semibold mt-0.5">Odečet</span>
-        </button>
+          <button id="nav-add" onclick="switchTab('add')"
+            class="flex flex-col items-center justify-center py-2 rounded-2xl transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span class="text-[10px] font-semibold mt-0.5">Odečet</span>
+          </button>
 
-        <button id="nav-deposits" onclick="switchTab('deposits')"
-          class="flex flex-col items-center justify-center py-1 rounded-xl text-zinc-400 dark:text-zinc-500 transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
-          </svg>
-          <span class="text-[10px] font-semibold mt-0.5">Zálohy</span>
-        </button>
+          <button id="nav-deposits" onclick="switchTab('deposits')"
+            class="flex flex-col items-center justify-center py-2 rounded-2xl transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
+            </svg>
+            <span class="text-[10px] font-semibold mt-0.5">Zálohy</span>
+          </button>
 
-        <button id="nav-history" onclick="switchTab('history')"
-          class="flex flex-col items-center justify-center py-1 rounded-xl text-zinc-400 dark:text-zinc-500 transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span class="text-[10px] font-semibold mt-0.5">Historie</span>
-        </button>
+          <button id="nav-history" onclick="switchTab('history')"
+            class="flex flex-col items-center justify-center py-2 rounded-2xl transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span class="text-[10px] font-semibold mt-0.5">Historie</span>
+          </button>
 
-        <button id="nav-settings" onclick="switchTab('settings')"
-          class="flex flex-col items-center justify-center py-1 rounded-xl text-zinc-400 dark:text-zinc-500 transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <button id="nav-settings" onclick="switchTab('settings')"
+            class="flex flex-col items-center justify-center py-2 rounded-2xl transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span class="text-[10px] font-semibold mt-0.5">Nastavení</span>
+          </button>
+
+        </div>
+      </nav>
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODÁLNÍ OKNO: KALENDÁŘ SVOZU ODPADU 2027 (ZDABOŘ)         -->
+  <!-- ========================================================= -->
+  <div id="waste-calendar-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-sm">
+    <div class="w-full max-w-md max-h-[92vh] overflow-y-auto bg-surface-light dark:bg-surface-cardDark rounded-t-[30px] sm:rounded-[30px] shadow-2xl border-t sm:border border-zinc-200/70 dark:border-zinc-800 flex flex-col">
+
+      <!-- Hlavička modalu -->
+      <div class="sticky top-0 z-10 bg-surface-light/95 dark:bg-surface-cardDark/95 backdrop-blur-xl px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">Zdaboř • TS Příbram</p>
+          <h3 class="text-lg font-extrabold text-zinc-900 dark:text-white">Kalendář svozu 2027</h3>
+        </div>
+        <button onclick="closeWasteCalendarModal()" aria-label="Zavřít kalendář"
+          class="w-9 h-9 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center active:scale-90 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
-          <span class="text-[10px] font-semibold mt-0.5">Nastavení</span>
         </button>
+      </div>
+
+      <!-- Obsah kalendáře -->
+      <div class="p-4 space-y-4">
+
+        <!-- Přepínač měsíce -->
+        <div class="flex items-center justify-between bg-surface-cardLight dark:bg-zinc-900 rounded-2xl p-2 border border-zinc-200/70 dark:border-zinc-800 shadow-2xs">
+          <button onclick="changeWasteMonth(-1)" aria-label="Předchozí měsíc"
+            class="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 flex items-center justify-center active:scale-90 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+          </button>
+          <span id="waste-cal-month-label" class="text-sm font-extrabold text-zinc-900 dark:text-white">Leden 2027</span>
+          <button onclick="changeWasteMonth(1)" aria-label="Další měsíc"
+            class="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 flex items-center justify-center active:scale-90 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Tabulka kalendáře -->
+        <div class="bg-surface-cardLight dark:bg-zinc-900 rounded-[24px] p-3.5 border border-zinc-200/70 dark:border-zinc-800 shadow-2xs">
+          <!-- Dny v týdnu -->
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-zinc-400 dark:text-zinc-500 mb-2">
+            <div>Po</div><div>Út</div><div>St</div><div>Čt</div><div>Pá</div><div class="text-rose-400/80">So</div><div class="text-rose-400/80">Ne</div>
+          </div>
+          <!-- Buňky dnů -->
+          <div id="waste-cal-grid" class="grid grid-cols-7 gap-1"></div>
+        </div>
+
+        <!-- Detail a rychlá úprava vybraného dne -->
+        <div id="waste-day-editor" class="bg-surface-cardLight dark:bg-zinc-900 rounded-[24px] p-4 border border-zinc-200/70 dark:border-zinc-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <p id="waste-editor-date-label" class="text-xs font-extrabold text-zinc-900 dark:text-white">Klepnutím na den upravíte svoz</p>
+            <span class="text-[11px] font-medium text-zinc-400">6:00–14:30</span>
+          </div>
+          <div id="waste-editor-buttons" class="grid grid-cols-2 gap-2">
+            <!-- Plní se dynamicky v JS -->
+          </div>
+        </div>
+
+        <!-- Rychlé nástroje a odkaz na PDF -->
+        <div class="bg-surface-cardLight dark:bg-zinc-900 rounded-[24px] p-4 border border-zinc-200/70 dark:border-zinc-800 space-y-2.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Nastavení harmonogramu 2027</p>
+          <button onclick="swapWasteMondays()"
+            class="w-full py-2.5 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition">
+            <svg class="w-4 h-4 text-brand-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+            Prohodit pondělky (Komunální ↔ Plast)
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <a href="https://www.ts-pb.cz/uploads/editor/svoz-odpadu/D2D/2027kalend%C3%A1%C5%99e/ZDABOR-%20KALENDAR%20A5%20svoz%20odpadu%202027.pdf"
+              target="_blank" rel="noopener noreferrer"
+              class="py-2.5 px-3 rounded-2xl bg-blue-500/10 text-brand-iosBlue text-xs font-bold text-center active:scale-95 transition">
+              Otevřít PDF 2027
+            </a>
+            <button onclick="resetWasteSchedule2027()"
+              class="py-2.5 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-xs font-bold active:scale-95 transition">
+              Výchozí 2027
+            </button>
+          </div>
+        </div>
 
       </div>
-    </nav>
-
+    </div>
   </div>
 
   <!-- ========================================================= -->
   <!-- VLASTNÍ MODÁLNÍ OKNO (náhrada za confirm())               -->
   <!-- ========================================================= -->
-  <div id="custom-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/50 backdrop-blur-sm">
-    <div class="w-full max-w-xs bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl rounded-3xl overflow-hidden shadow-2xl border border-zinc-200/60 dark:border-zinc-800">
-      <div class="p-5 text-center">
-        <h4 id="modal-title" class="text-base font-bold text-zinc-900 dark:text-white">Potvrzení</h4>
-        <p id="modal-message" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 leading-relaxed"></p>
+  <div id="custom-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/55 backdrop-blur-sm">
+    <div class="w-full max-w-xs bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl rounded-[28px] overflow-hidden shadow-2xl border border-zinc-200/70 dark:border-zinc-800">
+      <div class="p-6 text-center">
+        <h4 id="modal-title" class="text-base font-extrabold text-zinc-900 dark:text-white">Potvrzení</h4>
+        <p id="modal-message" class="text-xs text-zinc-500 dark:text-zinc-400 mt-2 leading-relaxed"></p>
       </div>
-      <div class="grid grid-cols-2 border-t border-zinc-200 dark:border-zinc-800">
+      <div class="grid grid-cols-2 border-t border-zinc-200/80 dark:border-zinc-800">
         <button onclick="closeModal()"
-          class="py-3.5 text-sm font-semibold text-ios-blue border-r border-zinc-200 dark:border-zinc-800 active:bg-zinc-100 dark:active:bg-zinc-800 transition">
+          class="py-3.5 text-sm font-semibold text-brand-iosBlue border-r border-zinc-200/80 dark:border-zinc-800 active:bg-zinc-100 dark:active:bg-zinc-800 transition">
           Zrušit
         </button>
         <button id="modal-confirm-btn"
-          class="py-3.5 text-sm font-bold text-ios-red active:bg-zinc-100 dark:active:bg-zinc-800 transition">
+          class="py-3.5 text-sm font-bold text-rose-600 dark:text-rose-400 active:bg-zinc-100 dark:active:bg-zinc-800 transition">
           Potvrdit
         </button>
       </div>
@@ -738,7 +841,7 @@
   <!-- TOAST NOTIFIKACE (náhrada za alert())                     -->
   <!-- ========================================================= -->
   <div id="toast" class="pointer-events-none fixed top-6 left-1/2 -translate-x-1/2 z-50 opacity-0 -translate-y-4 transition-all duration-300">
-    <div id="toast-inner" class="px-4 py-2.5 rounded-full bg-zinc-900/90 dark:bg-white/95 text-white dark:text-zinc-900 text-xs font-semibold shadow-lg backdrop-blur-md flex items-center gap-2 whitespace-nowrap">
+    <div id="toast-inner" class="px-4 py-2.5 rounded-full bg-zinc-900/95 dark:bg-white/95 text-white dark:text-zinc-900 text-xs font-bold shadow-xl backdrop-blur-md flex items-center gap-2 whitespace-nowrap">
       <span id="toast-text">Uloženo</span>
     </div>
   </div>
@@ -748,7 +851,7 @@
   <!-- ========================================================= -->
   <script>
     /**
-     * Klíč pro localStorage (verze 2 s podporou VT/NT a měsíčních záloh)
+     * Klíč pro localStorage (zachovává všechna stávající data uživatele)
      */
     const STORAGE_KEY = 'domaci_spotreba_pwa_v2';
     const AVG_DAYS_PER_MONTH = 30.44;
@@ -758,6 +861,42 @@
       'Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen',
       'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'
     ];
+    const CZ_MONTHS_SHORT = ['LED', 'ÚNO', 'BŘE', 'DUB', 'KVĚ', 'ČVN', 'ČVC', 'SRP', 'ZÁŘ', 'ŘÍJ', 'LIS', 'PRO'];
+    const CZ_WEEKDAYS = ['Neděle', 'Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota'];
+
+    /**
+     * Konfigurace typů odpadu dle legendy TS Příbram (Zdaboř D2D)
+     */
+    const WASTE_TYPES = {
+      komunal: {
+        label: 'Komunální odpad',
+        short: 'Komunální',
+        dotClass: 'bg-zinc-800 dark:bg-zinc-200',
+        pillClass: 'bg-zinc-900 text-white dark:bg-zinc-200 dark:text-zinc-900',
+        activeBorder: 'border-zinc-800 dark:border-zinc-200 bg-zinc-900/10 dark:bg-zinc-200/15'
+      },
+      plast: {
+        label: 'Plast - tetrapak',
+        short: 'Plast',
+        dotClass: 'bg-amber-400',
+        pillClass: 'bg-amber-400/20 text-amber-800 dark:bg-amber-400/25 dark:text-amber-300',
+        activeBorder: 'border-amber-400 bg-amber-400/15'
+      },
+      papir: {
+        label: 'Papír',
+        short: 'Papír',
+        dotClass: 'bg-blue-500',
+        pillClass: 'bg-blue-500/15 text-blue-700 dark:bg-blue-500/25 dark:text-blue-300',
+        activeBorder: 'border-blue-500 bg-blue-500/15'
+      },
+      bio: {
+        label: 'BIO odpad',
+        short: 'BIO',
+        dotClass: 'bg-amber-800 dark:bg-amber-600',
+        pillClass: 'bg-amber-900/15 text-amber-900 dark:bg-amber-700/35 dark:text-amber-300',
+        activeBorder: 'border-amber-800 bg-amber-900/15'
+      }
+    };
 
     /**
      * Výchozí stav aplikace
@@ -769,23 +908,24 @@
         waterPrice: 125.00,
         electricityDeposit: 4200,
         waterDeposit: 850,
-        theme: 'system'
+        theme: 'system',
+        wasteSwapMon: false
       },
       readings: [],
-      deposits: [] // { month: 'YYYY-MM', elec: Number, water: Number }
+      deposits: [],
+      wasteSchedule: {}
     };
 
     // UI proměnné
     let currentTab = 'overview';
-    let chartMeter = 'electricity';       // 'electricity' | 'water'
-    let chartMetric = 'consumption';      // 'consumption' | 'finance'
-    let chartStyle = 'bar';               // 'bar' | 'line'
-    let historyFilter = 'all';            // 'all' | 'electricity' | 'water'
-    let consumptionChartInstance = null;
+    let historyFilter = 'all';
     let pendingModalAction = null;
     let toastTimeout = null;
+    let wasteCalYear = 2027;
+    let wasteCalMonth = 0;
+    let selectedWasteDate = '2027-01-04';
 
-    // České formátovače čísel a měny
+    // Formátovače pro českou lokalizaci
     const numFormatter = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 2 });
     const currencyFormatter = new Intl.NumberFormat('cs-CZ', {
       style: 'currency',
@@ -794,38 +934,31 @@
     });
 
     /**
-     * Vygeneruje realistická česká ukázková data od července 2026
+     * Ukázkové odečty od července 2026
      */
     function getSampleReadings() {
       return [
-        // Elektřina (VT + NT) od července 2026
-        { id: 'demo-e-1', type: 'electricity', date: '2026-07-01', vt: 10200, nt: 21500, note: 'Počáteční odečet' },
-        { id: 'demo-e-2', type: 'electricity', date: '2026-08-01', vt: 10410, nt: 21960, note: 'Měsíční odečet' },
-        { id: 'demo-e-3', type: 'electricity', date: '2026-09-01', vt: 10640, nt: 22480, note: 'Měsíční odečet' },
-        { id: 'demo-e-4', type: 'electricity', date: '2026-10-01', vt: 10895, nt: 23060, note: 'Chladnější období' },
-        { id: 'demo-e-5', type: 'electricity', date: '2026-11-01', vt: 11140, nt: 23600, note: 'Měsíční odečet' },
-        { id: 'demo-e-6', type: 'electricity', date: '2026-12-01', vt: 11365, nt: 24090, note: 'Aktuální měsíc' },
-
-        // Voda (m³) od července 2026
-        { id: 'demo-w-1', type: 'water', date: '2026-07-01', value: 382.0, note: 'Počáteční odečet' },
-        { id: 'demo-w-2', type: 'water', date: '2026-08-01', value: 388.4, note: 'Měsíční odečet' },
-        { id: 'demo-w-3', type: 'water', date: '2026-09-01', value: 395.6, note: 'Měsíční odečet' },
-        { id: 'demo-w-4', type: 'water', date: '2026-10-01', value: 402.1, note: 'Měsíční odečet' },
-        { id: 'demo-w-5', type: 'water', date: '2026-11-01', value: 409.5, note: 'Měsíční odečet' },
-        { id: 'demo-w-6', type: 'water', date: '2026-12-01', value: 416.2, note: 'Aktuální měsíc' }
+        { id: 'e-1', type: 'electricity', date: '2026-07-01', vt: 10200, nt: 21400, note: 'Počáteční stav' },
+        { id: 'e-2', type: 'electricity', date: '2026-08-01', vt: 10390, nt: 21820, note: 'Měsíční odečet' },
+        { id: 'e-3', type: 'electricity', date: '2026-09-01', vt: 10595, nt: 22290, note: 'Měsíční odečet' },
+        { id: 'e-4', type: 'electricity', date: '2026-10-01', vt: 10840, nt: 22890, note: 'Začátek topné sezóny' },
+        { id: 'e-5', type: 'electricity', date: '2026-11-01', vt: 11120, nt: 23620, note: 'Měsíční odečet' },
+        { id: 'e-6', type: 'electricity', date: '2026-12-01', vt: 11430, nt: 24410, note: 'Měsíční odečet' },
+        { id: 'w-1', type: 'water', date: '2026-07-01', value: 382.4, note: 'Počáteční stav' },
+        { id: 'w-2', type: 'water', date: '2026-08-01', value: 389.8, note: 'Léto – zalévání' },
+        { id: 'w-3', type: 'water', date: '2026-09-01', value: 396.5, note: 'Měsíční odečet' },
+        { id: 'w-4', type: 'water', date: '2026-10-01', value: 402.7, note: 'Měsíční odečet' },
+        { id: 'w-5', type: 'water', date: '2026-11-01', value: 409.1, note: 'Měsíční odečet' },
+        { id: 'w-6', type: 'water', date: '2026-12-01', value: 415.6, note: 'Měsíční odečet' }
       ];
     }
 
     /**
-     * Vygeneruje ukázkové zaplacené zálohy od července 2026 do aktuálního měsíce
+     * Ukázkové zaplacené zálohy od července 2026
      */
     function getSampleDeposits() {
-      const months = getMonthsRange(DEPOSITS_START_MONTH, getCurrentMonthKey());
-      return months.map((m, idx) => ({
-        month: m,
-        elec: idx === months.length - 1 ? 0 : appState.settings.electricityDeposit,
-        water: idx === months.length - 1 ? 0 : appState.settings.waterDeposit
-      }));
+      const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+      return months.map(month => ({ month, elec: 4200, water: 850 }));
     }
 
     /**
@@ -838,7 +971,7 @@
 
     function nextMonthKey(monthKey) {
       const [y, m] = monthKey.split('-').map(Number);
-      const d = new Date(y, m, 1); // m je 1-based, takže new Date(y, m, 1) je další měsíc
+      const d = new Date(y, m, 1);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     }
 
@@ -866,7 +999,53 @@
     }
 
     /**
-     * Zajistí, že v appState.deposits existují všechny měsíce od července 2026 do aktuálního měsíce
+     * Výchozí harmonogram svozu odpadu pro Zdaboř 2027 (D2D TS Příbram)
+     */
+    function getDefaultWasteSchedule2027(swapMon = false) {
+      const schedule = {};
+      const addType = (dateObj, typeKey) => {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        const key = `${y}-${m}-${d}`;
+        if (!schedule[key]) schedule[key] = [];
+        if (!schedule[key].includes(typeKey)) schedule[key].push(typeKey);
+      };
+
+      // 1. Pondělky v roce 2027 (od 4. 1. 2027)
+      let monIdx = 0;
+      const monDate = new Date(2027, 0, 4);
+      while (monDate.getFullYear() === 2027) {
+        const isFirstType = monIdx % 2 === 0;
+        const typeKey = (isFirstType !== swapMon) ? 'komunal' : 'plast';
+        addType(monDate, typeKey);
+        monDate.setDate(monDate.getDate() + 7);
+        monIdx++;
+      }
+
+      // 2. Papír: každý 4. pátek počínaje 8. 1. 2027
+      const paperDate = new Date(2027, 0, 8);
+      while (paperDate.getFullYear() === 2027) {
+        addType(paperDate, 'papir');
+        const m = paperDate.getMonth();
+        if (m <= 2 || m === 11) {
+          addType(paperDate, 'bio');
+        }
+        paperDate.setDate(paperDate.getDate() + 28);
+      }
+
+      // 3. BIO v hlavní sezóně (duben–listopad): každý pátek
+      const bioDate = new Date(2027, 3, 2);
+      while (bioDate.getFullYear() === 2027 && bioDate.getMonth() <= 10) {
+        addType(bioDate, 'bio');
+        bioDate.setDate(bioDate.getDate() + 7);
+      }
+
+      return schedule;
+    }
+
+    /**
+     * Zajistí existenci měsíců záloh od července 2026 do aktuálního měsíce
      */
     function ensureDepositsUpToCurrent() {
       if (!Array.isArray(appState.deposits)) appState.deposits = [];
@@ -881,7 +1060,7 @@
     }
 
     /**
-     * Načtení stavu z localStorage
+     * Načtení a uložení stavu v localStorage
      */
     function loadState() {
       try {
@@ -889,6 +1068,7 @@
         if (!raw) {
           appState.readings = getSampleReadings();
           appState.deposits = getSampleDeposits();
+          appState.wasteSchedule = getDefaultWasteSchedule2027(false);
           ensureDepositsUpToCurrent();
           saveState();
           return;
@@ -900,22 +1080,24 @@
           waterPrice: Number(parsed?.settings?.waterPrice) >= 0 ? Number(parsed.settings.waterPrice) : 125.00,
           electricityDeposit: Number(parsed?.settings?.electricityDeposit) >= 0 ? Number(parsed.settings.electricityDeposit) : 4200,
           waterDeposit: Number(parsed?.settings?.waterDeposit) >= 0 ? Number(parsed.settings.waterDeposit) : 850,
-          theme: parsed?.settings?.theme || 'system'
+          theme: parsed?.settings?.theme || 'system',
+          wasteSwapMon: Boolean(parsed?.settings?.wasteSwapMon)
         };
         appState.readings = Array.isArray(parsed?.readings) ? parsed.readings : [];
         appState.deposits = Array.isArray(parsed?.deposits) ? parsed.deposits : [];
+        appState.wasteSchedule = (parsed?.wasteSchedule && Object.keys(parsed.wasteSchedule).length > 0)
+          ? parsed.wasteSchedule
+          : getDefaultWasteSchedule2027(appState.settings.wasteSwapMon);
         ensureDepositsUpToCurrent();
       } catch (err) {
         console.error('Chyba při načítání dat:', err);
         appState.readings = getSampleReadings();
         appState.deposits = getSampleDeposits();
+        appState.wasteSchedule = getDefaultWasteSchedule2027(false);
         ensureDepositsUpToCurrent();
       }
     }
 
-    /**
-     * Uložení stavu do localStorage
-     */
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
@@ -926,7 +1108,7 @@
     }
 
     /**
-     * Převede český i anglický zápis čísla (čárka/tečka) na Number
+     * Parsování čísel a formátování dat
      */
     function parseLocaleNumber(str) {
       if (typeof str === 'number') return str;
@@ -936,9 +1118,6 @@
       return Number.isFinite(num) ? num : NaN;
     }
 
-    /**
-     * Formátování data ISO -> D. M. YYYY
-     */
     function formatDateCZ(isoDate) {
       if (!isoDate) return '—';
       const parts = isoDate.split('-');
@@ -946,18 +1125,12 @@
       return `${parseInt(parts[2], 10)}. ${parseInt(parts[1], 10)}. ${parts[0]}`;
     }
 
-    /**
-     * Krátký popisek měsíce pro graf
-     */
     function formatShortMonth(isoDate) {
       const d = new Date(isoDate + 'T00:00:00');
       if (isNaN(d.getTime())) return isoDate;
       return d.toLocaleDateString('cs-CZ', { month: 'short', year: '2-digit' });
     }
 
-    /**
-     * Výpočet počtu dní mezi dvěma ISO daty
-     */
     function diffDaysBetween(isoStart, isoEnd) {
       const d1 = new Date(isoStart + 'T00:00:00');
       const d2 = new Date(isoEnd + 'T00:00:00');
@@ -966,7 +1139,7 @@
     }
 
     /**
-     * Vypočte obohacené chronologické záznamy (spotřeba, VT/NT, cena, dny, poměrná záloha, bilance)
+     * Chronologické výpočty spotřeby, cen a bilance
      */
     function getEnrichedReadings(meterType) {
       const filtered = appState.readings
@@ -1006,41 +1179,21 @@
           const diffNT = Number((reading.nt - prev.nt).toFixed(2));
           const consumption = Number((diffVT + diffNT).toFixed(2));
           const cost = Math.max(0, diffVT) * appState.settings.vtPrice + Math.max(0, diffNT) * appState.settings.ntPrice;
-          const balance = deposit - cost; // kladné = přeplatek, záporné = nedoplatek
+          const balance = deposit - cost;
 
-          return {
-            ...reading,
-            isInitial: false,
-            days,
-            diffVT,
-            diffNT,
-            consumption,
-            cost,
-            deposit,
-            balance
-          };
+          return { ...reading, isInitial: false, days, diffVT, diffNT, consumption, cost, deposit, balance };
         } else {
           const consumption = Number((reading.value - prev.value).toFixed(3));
           const cost = Math.max(0, consumption) * appState.settings.waterPrice;
           const balance = deposit - cost;
 
-          return {
-            ...reading,
-            isInitial: false,
-            days,
-            diffVT: null,
-            diffNT: null,
-            consumption,
-            cost,
-            deposit,
-            balance
-          };
+          return { ...reading, isInitial: false, days, diffVT: null, diffNT: null, consumption, cost, deposit, balance };
         }
       });
     }
 
     /**
-     * Přepínání záložek spodní navigace
+     * Přepínání záložek plovoucí navigace
      */
     function switchTab(tabName) {
       currentTab = tabName;
@@ -1056,17 +1209,20 @@
       document.getElementById('header-subtitle').textContent = titles[tabName].sub;
       document.getElementById('header-title').textContent = titles[tabName].main;
 
+      const activeNavClasses = ['bg-blue-500/12', 'dark:bg-blue-500/20', 'text-brand-iosBlue'];
+      const inactiveNavClasses = ['text-zinc-400', 'dark:text-zinc-500', 'hover:text-zinc-700', 'dark:hover:text-zinc-300'];
+
       ['overview', 'add', 'deposits', 'history', 'settings'].forEach(t => {
         const panel = document.getElementById(`tab-${t}`);
         const navBtn = document.getElementById(`nav-${t}`);
         if (t === tabName) {
           panel.classList.remove('hidden');
-          navBtn.classList.add('text-ios-blue');
-          navBtn.classList.remove('text-zinc-400', 'dark:text-zinc-500');
+          navBtn.classList.add(...activeNavClasses);
+          navBtn.classList.remove(...inactiveNavClasses);
         } else {
           panel.classList.add('hidden');
-          navBtn.classList.remove('text-ios-blue');
-          navBtn.classList.add('text-zinc-400', 'dark:text-zinc-500');
+          navBtn.classList.remove(...activeNavClasses);
+          navBtn.classList.add(...inactiveNavClasses);
         }
       });
 
@@ -1087,187 +1243,474 @@
       const waterEnriched = getEnrichedReadings('water');
 
       renderBalanceCard(elecEnriched, waterEnriched);
+      renderWasteWidget();
       renderElectricityCard(elecEnriched);
       renderWaterCard(waterEnriched);
-      renderChart();
     }
 
     /**
-     * Vykreslení hlavní karty "Zálohy vs. skutečnost"
-     * Počítá se přímo z rozdílu: (Součet zaplacených záloh od 07/2026) - (Skutečné náklady spotřeby)
+     * Vykreslení hlavní Hero karty: Zálohy vs. skutečnost
      */
     function renderBalanceCard(elecEnriched, waterEnriched) {
-      const paidElec = appState.deposits.reduce((s, d) => s + (Number(d.elec) || 0), 0);
-      const paidWater = appState.deposits.reduce((s, d) => s + (Number(d.water) || 0), 0);
+      const elecCost = elecEnriched.reduce((sum, r) => sum + (r.cost || 0), 0);
+      const waterCost = waterEnriched.reduce((sum, r) => sum + (r.cost || 0), 0);
+      const totalCost = elecCost + waterCost;
 
-      const calcCost = (list) => {
-        const periods = list.filter(r => !r.isInitial && r.cost !== null);
-        return {
-          cost: periods.reduce((s, r) => s + r.cost, 0),
-          hasPeriods: periods.length > 0
-        };
-      };
+      const elecDeposit = appState.deposits.reduce((sum, d) => sum + (Number(d.elec) || 0), 0);
+      const waterDeposit = appState.deposits.reduce((sum, d) => sum + (Number(d.water) || 0), 0);
+      const totalDeposit = elecDeposit + waterDeposit;
 
-      const eCostObj = calcCost(elecEnriched);
-      const wCostObj = calcCost(waterEnriched);
-
-      const eTot = {
-        cost: eCostObj.cost,
-        deposit: paidElec,
-        balance: paidElec - eCostObj.cost,
-        hasData: eCostObj.hasPeriods || paidElec > 0
-      };
-      const wTot = {
-        cost: wCostObj.cost,
-        deposit: paidWater,
-        balance: paidWater - wCostObj.cost,
-        hasData: wCostObj.hasPeriods || paidWater > 0
-      };
-
-      const totalCost = eTot.cost + wTot.cost;
-      const totalDeposit = eTot.deposit + wTot.deposit;
       const totalBalance = totalDeposit - totalCost;
-      const hasAny = eTot.hasData || wTot.hasData;
 
-      const paidMonthsCount = appState.deposits.filter(d => (Number(d.elec) || 0) > 0 || (Number(d.water) || 0) > 0).length;
-      document.getElementById('balance-period-label').textContent =
-        `Zaplacené zálohy od července 2026 (${paidMonthsCount} ${paidMonthsCount === 1 ? 'měsíc' : (paidMonthsCount >= 2 && paidMonthsCount <= 4 ? 'měsíce' : 'měsíců')})`;
+      // Sledované období
+      const allDates = [...elecEnriched, ...waterEnriched].map(r => r.date).sort();
+      const periodLabel = allDates.length >= 2
+        ? `${formatDateCZ(allDates[0])} – ${formatDateCZ(allDates[allDates.length - 1])}`
+        : 'Od července 2026';
+      document.getElementById('balance-period-label').textContent = periodLabel;
 
       const badgeEl = document.getElementById('balance-total-badge');
       const amountEl = document.getElementById('balance-total-amount');
       const subEl = document.getElementById('balance-total-sub');
-      const costEl = document.getElementById('balance-total-cost');
-      const depEl = document.getElementById('balance-total-deposit');
 
-      if (!hasAny) {
+      if (totalCost === 0 && totalDeposit === 0) {
         badgeEl.textContent = 'Bez dat';
-        badgeEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500';
-        amountEl.textContent = '—';
-        amountEl.className = 'text-3xl font-bold tracking-tight text-zinc-900 dark:text-white';
-        subEl.textContent = 'Celková bilance';
-        costEl.textContent = '—';
-        depEl.textContent = '—';
+        badgeEl.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-zinc-300 backdrop-blur-md';
+        amountEl.textContent = '0 Kč';
+        amountEl.className = 'text-4xl font-extrabold tracking-tight tabular-nums text-white leading-none';
+        subEl.textContent = 'Zadejte odečty a zaplacené zálohy';
       } else {
         const isSurplus = totalBalance >= 0;
         badgeEl.textContent = isSurplus ? 'Přeplatek' : 'Nedoplatek';
         badgeEl.className = isSurplus
-          ? 'text-xs font-bold px-2.5 py-1 rounded-full bg-green-500/15 text-green-600 dark:text-green-400'
-          : 'text-xs font-bold px-2.5 py-1 rounded-full bg-red-500/15 text-red-600 dark:text-red-400';
+          ? 'text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/25 backdrop-blur-md'
+          : 'text-[11px] font-bold px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/25 backdrop-blur-md';
 
         amountEl.textContent = `${isSurplus ? '+' : '-'}${currencyFormatter.format(Math.abs(totalBalance))}`;
         amountEl.className = isSurplus
-          ? 'text-3xl font-bold tracking-tight text-green-600 dark:text-green-400'
-          : 'text-3xl font-bold tracking-tight text-red-600 dark:text-red-400';
+          ? 'text-4xl font-extrabold tracking-tight tabular-nums text-emerald-400 leading-none'
+          : 'text-4xl font-extrabold tracking-tight tabular-nums text-rose-400 leading-none';
 
-        subEl.textContent = isSurplus ? 'Přeplatek na zaplacených zálohách' : 'Nedoplatek oproti zaplaceným zálohám';
-        costEl.textContent = currencyFormatter.format(totalCost);
-        depEl.textContent = currencyFormatter.format(totalDeposit);
+        subEl.textContent = isSurplus ? 'Odhadovaný přeplatek' : 'Odhadovaný nedoplatek';
       }
 
-      const updateSubBar = (prefix, tot) => {
-        const statusEl = document.getElementById(`bal-${prefix}-status`);
-        const barEl = document.getElementById(`bal-${prefix}-bar`);
-        const cEl = document.getElementById(`bal-${prefix}-cost`);
-        const dEl = document.getElementById(`bal-${prefix}-deposit`);
+      document.getElementById('balance-total-cost').textContent = currencyFormatter.format(totalCost);
+      document.getElementById('balance-total-deposit').textContent = currencyFormatter.format(totalDeposit);
 
-        if (!tot.hasData) {
-          statusEl.textContent = '—';
-          statusEl.className = 'font-bold text-zinc-400';
-          barEl.style.width = '0%';
-          cEl.textContent = 'Skutečnost: —';
-          dEl.textContent = 'Zaplaceno: —';
-          return;
-        }
-
-        const isSurplus = tot.balance >= 0;
-        statusEl.textContent = `${isSurplus ? 'Přeplatek +' : 'Nedoplatek -'}${currencyFormatter.format(Math.abs(tot.balance))}`;
-        statusEl.className = isSurplus
-          ? 'font-bold text-green-600 dark:text-green-400'
-          : 'font-bold text-red-600 dark:text-red-400';
-
-        const ratio = tot.deposit > 0 ? Math.min(100, Math.round((tot.cost / tot.deposit) * 100)) : (tot.cost > 0 ? 100 : 0);
-        barEl.style.width = `${ratio}%`;
-        if (!isSurplus) {
-          barEl.className = 'h-full rounded-full bg-ios-red transition-all duration-500';
-        } else if (ratio >= 90) {
-          barEl.className = 'h-full rounded-full bg-amber-500 transition-all duration-500';
-        } else {
-          barEl.className = 'h-full rounded-full bg-ios-green transition-all duration-500';
-        }
-
-        cEl.textContent = `Skutečnost: ${currencyFormatter.format(tot.cost)}`;
-        dEl.textContent = `Zaplaceno: ${currencyFormatter.format(tot.deposit)}`;
-      };
-
-      updateSubBar('elec', eTot);
-      updateSubBar('water', wTot);
+      updateSubBar('bal-elec', elecCost, elecDeposit);
+      updateSubBar('bal-water', waterCost, waterDeposit);
     }
 
     /**
-     * Vykreslení záložky ZÁLOHY (Zaplacené zálohy po měsících)
+     * Pomocná funkce pro vykreslení progress baru u Elektřiny a Vody
+     */
+    function updateSubBar(prefix, cost, deposit) {
+      const statusEl = document.getElementById(`${prefix}-status`);
+      const barEl = document.getElementById(`${prefix}-bar`);
+      const costEl = document.getElementById(`${prefix}-cost`);
+      const depEl = document.getElementById(`${prefix}-deposit`);
+
+      const balance = deposit - cost;
+      const isSurplus = balance >= 0;
+
+      if (cost === 0 && deposit === 0) {
+        statusEl.textContent = '—';
+        statusEl.className = 'font-bold tabular-nums text-zinc-400';
+        barEl.style.width = '0%';
+        barEl.className = 'h-full rounded-full bg-zinc-500 transition-all duration-500';
+      } else {
+        statusEl.textContent = `${isSurplus ? '+' : '-'}${currencyFormatter.format(Math.abs(balance))}`;
+        statusEl.className = isSurplus
+          ? 'font-bold tabular-nums text-emerald-400'
+          : 'font-bold tabular-nums text-rose-400';
+
+        const ratio = deposit > 0 ? Math.min(100, Math.round((cost / deposit) * 100)) : 100;
+        barEl.style.width = `${ratio}%`;
+        barEl.className = isSurplus
+          ? 'h-full rounded-full bg-emerald-400 transition-all duration-500'
+          : 'h-full rounded-full bg-rose-500 transition-all duration-500';
+      }
+
+      costEl.textContent = `Skutečnost: ${currencyFormatter.format(cost)}`;
+      depEl.textContent = `Zaplaceno: ${currencyFormatter.format(deposit)}`;
+    }
+
+    /**
+     * Vykreslení karty ELEKTŘINA na přehledu
+     */
+    function renderElectricityCard(elecEnriched) {
+      const dateEl = document.getElementById('elec-last-date');
+      const trendEl = document.getElementById('elec-trend-badge');
+      const consEl = document.getElementById('elec-last-consumption');
+      const costEl = document.getElementById('elec-last-cost');
+      const vtDiffEl = document.getElementById('elec-last-vt-diff');
+      const vtValEl = document.getElementById('elec-last-vt-val');
+      const ntDiffEl = document.getElementById('elec-last-nt-diff');
+      const ntValEl = document.getElementById('elec-last-nt-val');
+
+      if (elecEnriched.length === 0) {
+        dateEl.textContent = 'Bez záznamu';
+        trendEl.classList.add('hidden');
+        consEl.textContent = '—';
+        costEl.textContent = '—';
+        vtDiffEl.textContent = '—';
+        vtValEl.textContent = 'Stav: —';
+        ntDiffEl.textContent = '—';
+        ntValEl.textContent = 'Stav: —';
+        return;
+      }
+
+      const last = elecEnriched[elecEnriched.length - 1];
+      dateEl.textContent = `Poslední odečet: ${formatDateCZ(last.date)}`;
+      vtValEl.textContent = `Stav: ${numFormatter.format(last.vt)} kWh`;
+      ntValEl.textContent = `Stav: ${numFormatter.format(last.nt)} kWh`;
+
+      if (last.isInitial) {
+        consEl.textContent = 'Počáteční stav';
+        costEl.textContent = '—';
+        vtDiffEl.textContent = '—';
+        ntDiffEl.textContent = '—';
+        trendEl.classList.add('hidden');
+        return;
+      }
+
+      consEl.textContent = `${numFormatter.format(last.consumption)} kWh`;
+      costEl.textContent = currencyFormatter.format(last.cost);
+      vtDiffEl.textContent = `+${numFormatter.format(last.diffVT)} kWh`;
+      ntDiffEl.textContent = `+${numFormatter.format(last.diffNT)} kWh`;
+
+      // Procentuální trend oproti předchozímu období
+      const prev = elecEnriched.length >= 3 ? elecEnriched[elecEnriched.length - 2] : null;
+      if (prev && !prev.isInitial && prev.consumption > 0) {
+        const pct = Math.round(((last.consumption - prev.consumption) / prev.consumption) * 100);
+        trendEl.classList.remove('hidden');
+        trendEl.textContent = `${pct > 0 ? '+' : ''}${pct} %`;
+        trendEl.className = pct <= 0
+          ? 'text-xs font-bold px-2.5 py-1 rounded-full tabular-nums bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+          : 'text-xs font-bold px-2.5 py-1 rounded-full tabular-nums bg-rose-500/12 text-rose-600 dark:text-rose-400';
+      } else {
+        trendEl.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Vykreslení karty VODA na přehledu
+     */
+    function renderWaterCard(waterEnriched) {
+      const dateEl = document.getElementById('water-last-date');
+      const trendEl = document.getElementById('water-trend-badge');
+      const consEl = document.getElementById('water-last-consumption');
+      const costEl = document.getElementById('water-last-cost');
+      const valEl = document.getElementById('water-last-value');
+
+      if (waterEnriched.length === 0) {
+        dateEl.textContent = 'Bez záznamu';
+        trendEl.classList.add('hidden');
+        consEl.textContent = '—';
+        costEl.textContent = '—';
+        valEl.textContent = '—';
+        return;
+      }
+
+      const last = waterEnriched[waterEnriched.length - 1];
+      dateEl.textContent = `Poslední odečet: ${formatDateCZ(last.date)}`;
+      valEl.textContent = `${numFormatter.format(last.value)} m³`;
+
+      if (last.isInitial) {
+        consEl.textContent = 'Počáteční stav';
+        costEl.textContent = '—';
+        trendEl.classList.add('hidden');
+        return;
+      }
+
+      consEl.textContent = `${numFormatter.format(last.consumption)} m³`;
+      costEl.textContent = currencyFormatter.format(last.cost);
+
+      const prev = waterEnriched.length >= 3 ? waterEnriched[waterEnriched.length - 2] : null;
+      if (prev && !prev.isInitial && prev.consumption > 0) {
+        const pct = Math.round(((last.consumption - prev.consumption) / prev.consumption) * 100);
+        trendEl.classList.remove('hidden');
+        trendEl.textContent = `${pct > 0 ? '+' : ''}${pct} %`;
+        trendEl.className = pct <= 0
+          ? 'text-xs font-bold px-2.5 py-1 rounded-full tabular-nums bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+          : 'text-xs font-bold px-2.5 py-1 rounded-full tabular-nums bg-rose-500/12 text-rose-600 dark:text-rose-400';
+      } else {
+        trendEl.classList.add('hidden');
+      }
+    }
+
+    /**
+     * WIDGET A KALENDÁŘ SVOZU ODPADU 2027 (ZDABOŘ)
+     */
+    function getTodayIsoLocal() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function renderWasteWidget() {
+      const container = document.getElementById('waste-widget-upcoming');
+      if (!container) return;
+
+      const todayIso = getTodayIsoLocal();
+      const sortedDates = Object.keys(appState.wasteSchedule || {})
+        .filter(k => Array.isArray(appState.wasteSchedule[k]) && appState.wasteSchedule[k].length > 0)
+        .sort();
+
+      const upcoming = sortedDates.filter(d => d >= todayIso).slice(0, 2);
+
+      if (upcoming.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/70 p-4 text-center text-xs text-zinc-500 dark:text-zinc-400">
+            Žádné nadcházející svozy v kalendáři 2027.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = upcoming.map((dateKey, idx) => {
+        const types = appState.wasteSchedule[dateKey] || [];
+        const dObj = new Date(dateKey + 'T00:00:00');
+        const monthShort = CZ_MONTHS_SHORT[dObj.getMonth()];
+        const dayNum = dObj.getDate();
+        const weekday = CZ_WEEKDAYS[dObj.getDay()];
+        const daysLeft = diffDaysBetween(todayIso, dateKey);
+
+        let countdownText = `Za ${daysLeft} dní`;
+        let countdownClass = 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300';
+        if (daysLeft === 0) {
+          countdownText = 'Dnes!';
+          countdownClass = 'bg-rose-500 text-white';
+        } else if (daysLeft === 1) {
+          countdownText = 'Zítra';
+          countdownClass = 'bg-amber-500 text-white';
+        } else if (daysLeft <= 4) {
+          countdownClass = 'bg-blue-500/15 text-brand-iosBlue';
+        }
+
+        const pillsHtml = types.map(t => {
+          const cfg = WASTE_TYPES[t];
+          if (!cfg) return '';
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold ${cfg.pillClass}">${cfg.short}</span>`;
+        }).join('');
+
+        return `
+          <button type="button" onclick="openWasteCalendarModal('${dateKey}')"
+            class="w-full text-left flex items-center gap-3.5 p-3 rounded-2xl ${idx === 0 ? 'bg-zinc-100/90 dark:bg-zinc-800/80 border border-zinc-200/70 dark:border-zinc-700/70' : 'bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-100 dark:border-zinc-800/70'} active:scale-[0.98] transition">
+            <div class="w-12 h-12 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-700/80 flex flex-col items-center justify-center shrink-0 shadow-2xs">
+              <span class="text-[9px] font-extrabold tracking-wider text-brand-iosBlue uppercase leading-none">${monthShort}</span>
+              <span class="text-lg font-extrabold text-zinc-900 dark:text-white leading-tight tabular-nums">${dayNum}</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <p class="text-xs font-bold text-zinc-900 dark:text-white truncate">${weekday} ${formatDateCZ(dateKey)}</p>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 tabular-nums ${countdownClass}">${countdownText}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${pillsHtml}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openWasteCalendarModal(focusDate = null) {
+      const todayIso = getTodayIsoLocal();
+      const sortedDates = Object.keys(appState.wasteSchedule || {}).sort();
+      const defaultDate = focusDate || sortedDates.find(d => d >= todayIso) || '2027-01-04';
+
+      const parts = defaultDate.split('-').map(Number);
+      wasteCalYear = parts[0] || 2027;
+      wasteCalMonth = (parts[1] ? parts[1] - 1 : 0);
+      selectedWasteDate = defaultDate;
+
+      document.getElementById('waste-calendar-modal').classList.remove('hidden');
+      renderWasteCalendar();
+      renderWasteDayEditor();
+    }
+
+    function closeWasteCalendarModal() {
+      document.getElementById('waste-calendar-modal').classList.add('hidden');
+    }
+
+    function changeWasteMonth(delta) {
+      wasteCalMonth = (wasteCalMonth + delta + 12) % 12;
+      renderWasteCalendar();
+    }
+
+    function selectWasteDate(dateKey) {
+      selectedWasteDate = dateKey;
+      renderWasteCalendar();
+      renderWasteDayEditor();
+    }
+
+    function renderWasteCalendar() {
+      document.getElementById('waste-cal-month-label').textContent = `${CZ_MONTHS[wasteCalMonth]} ${wasteCalYear}`;
+
+      const gridEl = document.getElementById('waste-cal-grid');
+      const firstDay = new Date(wasteCalYear, wasteCalMonth, 1);
+      const daysInMonth = new Date(wasteCalYear, wasteCalMonth + 1, 0).getDate();
+      const startOffset = (firstDay.getDay() + 6) % 7; // Pondělí = 0
+      const todayIso = getTodayIsoLocal();
+
+      let html = '';
+      for (let i = 0; i < startOffset; i++) {
+        html += `<div class="h-11"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const mStr = String(wasteCalMonth + 1).padStart(2, '0');
+        const dStr = String(day).padStart(2, '0');
+        const dateKey = `${wasteCalYear}-${mStr}-${dStr}`;
+        const types = appState.wasteSchedule[dateKey] || [];
+
+        const isSelected = dateKey === selectedWasteDate;
+        const isToday = dateKey === todayIso;
+
+        const dotsHtml = types.map(t => {
+          const cfg = WASTE_TYPES[t];
+          return cfg ? `<span class="w-1.5 h-1.5 rounded-full ${cfg.dotClass}"></span>` : '';
+        }).join('');
+
+        let cellClass = 'h-11 rounded-xl flex flex-col items-center justify-center gap-1 transition active:scale-90 ';
+        if (isSelected) {
+          cellClass += 'bg-brand-iosBlue text-white shadow-sm';
+        } else if (isToday) {
+          cellClass += 'bg-blue-500/15 text-brand-iosBlue font-extrabold ring-1 ring-blue-500/40';
+        } else if (types.length > 0) {
+          cellClass += 'bg-zinc-100/90 dark:bg-zinc-800/80 text-zinc-900 dark:text-white font-bold';
+        } else {
+          cellClass += 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/50';
+        }
+
+        html += `
+          <button type="button" onclick="selectWasteDate('${dateKey}')" class="${cellClass}">
+            <span class="text-xs leading-none tabular-nums">${day}</span>
+            <div class="flex items-center justify-center gap-0.5 h-1.5">${dotsHtml}</div>
+          </button>
+        `;
+      }
+
+      gridEl.innerHTML = html;
+    }
+
+    function renderWasteDayEditor() {
+      const labelEl = document.getElementById('waste-editor-date-label');
+      const btnsEl = document.getElementById('waste-editor-buttons');
+      if (!selectedWasteDate) return;
+
+      const dObj = new Date(selectedWasteDate + 'T00:00:00');
+      const weekday = CZ_WEEKDAYS[dObj.getDay()];
+      labelEl.textContent = `${weekday} ${formatDateCZ(selectedWasteDate)}`;
+
+      const activeTypes = appState.wasteSchedule[selectedWasteDate] || [];
+
+      btnsEl.innerHTML = Object.entries(WASTE_TYPES).map(([key, cfg]) => {
+        const isActive = activeTypes.includes(key);
+        return `
+          <button type="button" onclick="toggleWasteType('${selectedWasteDate}', '${key}')"
+            class="flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition active:scale-95 ${isActive ? cfg.activeBorder + ' text-zinc-900 dark:text-white' : 'border-zinc-200/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400'}">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${cfg.dotClass}"></span>
+            <span class="truncate">${cfg.short}</span>
+            ${isActive ? '<span class="ml-auto text-brand-iosBlue">✓</span>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleWasteType(dateKey, typeKey) {
+      if (!appState.wasteSchedule[dateKey]) {
+        appState.wasteSchedule[dateKey] = [];
+      }
+      const idx = appState.wasteSchedule[dateKey].indexOf(typeKey);
+      if (idx >= 0) {
+        appState.wasteSchedule[dateKey].splice(idx, 1);
+        if (appState.wasteSchedule[dateKey].length === 0) {
+          delete appState.wasteSchedule[dateKey];
+        }
+      } else {
+        appState.wasteSchedule[dateKey].push(typeKey);
+      }
+
+      saveState();
+      renderWasteCalendar();
+      renderWasteDayEditor();
+      renderWasteWidget();
+    }
+
+    function swapWasteMondays() {
+      appState.settings.wasteSwapMon = !appState.settings.wasteSwapMon;
+      appState.wasteSchedule = getDefaultWasteSchedule2027(appState.settings.wasteSwapMon);
+      saveState();
+      renderWasteCalendar();
+      renderWasteDayEditor();
+      renderWasteWidget();
+      showToast('Pondělky (Komunální ↔ Plast) byly prohozeny');
+    }
+
+    function resetWasteSchedule2027() {
+      appState.settings.wasteSwapMon = false;
+      appState.wasteSchedule = getDefaultWasteSchedule2027(false);
+      saveState();
+      renderWasteCalendar();
+      renderWasteDayEditor();
+      renderWasteWidget();
+      showToast('Obnoven výchozí harmonogram 2027');
+    }
+
+    /**
+     * ZÁLOŽKA ZÁLOHY (ZAPLACENÉ ZÁLOHY PO MĚSÍCÍCH)
      */
     function renderDeposits() {
       ensureDepositsUpToCurrent();
 
-      const totalElec = appState.deposits.reduce((s, d) => s + (Number(d.elec) || 0), 0);
-      const totalWater = appState.deposits.reduce((s, d) => s + (Number(d.water) || 0), 0);
+      const totalElec = appState.deposits.reduce((sum, d) => sum + (Number(d.elec) || 0), 0);
+      const totalWater = appState.deposits.reduce((sum, d) => sum + (Number(d.water) || 0), 0);
 
-      document.getElementById('deposits-total-sum').textContent = currencyFormatter.format(totalElec + totalWater);
       document.getElementById('deposits-elec-sum').textContent = currencyFormatter.format(totalElec);
       document.getElementById('deposits-water-sum').textContent = currencyFormatter.format(totalWater);
+      document.getElementById('deposits-total-sum').textContent = currencyFormatter.format(totalElec + totalWater);
 
       const listEl = document.getElementById('deposits-list');
-      // Zobrazíme nejnovější měsíce nahoře pro rychlý přístup
-      const sorted = [...appState.deposits].sort((a, b) => b.month.localeCompare(a.month));
-
-      listEl.innerHTML = sorted.map(item => {
+      listEl.innerHTML = appState.deposits.map(item => {
         const elecVal = Number(item.elec) || 0;
         const waterVal = Number(item.water) || 0;
-        const sum = elecVal + waterVal;
-
-        let statusText = 'Nezaplaceno';
-        let statusClass = 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400';
-        if (elecVal > 0 && waterVal > 0) {
-          statusText = 'Zaplaceno';
-          statusClass = 'bg-green-500/15 text-green-600 dark:text-green-400';
-        } else if (elecVal > 0 || waterVal > 0) {
-          statusText = 'Částečně';
-          statusClass = 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
-        }
+        const isPaid = elecVal > 0 || waterVal > 0;
+        const badgeClass = isPaid
+          ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+          : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400';
 
         return `
-          <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-4 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80 space-y-3">
-            <div class="flex items-start justify-between gap-2">
+          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[24px] p-4 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
               <div>
-                <h4 class="text-sm font-bold text-zinc-900 dark:text-white">${formatMonthTitleCZ(item.month)}</h4>
+                <h3 class="text-sm font-extrabold text-zinc-900 dark:text-white">${formatMonthTitleCZ(item.month)}</h3>
                 <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Splatnost ${formatDueDateCZ(item.month)}</p>
               </div>
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${statusClass}">
-                ${statusText}
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${badgeClass}">
+                ${isPaid ? 'Zaplaceno' : 'Nezaplaceno'}
               </span>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] font-semibold text-amber-600 dark:text-amber-400 mb-1">Elektřina (Kč)</label>
-                <input type="text" inputmode="decimal" value="${elecVal ? String(elecVal).replace('.', ',') : ''}" placeholder="0"
-                  onchange="updateDepositAmount('${item.month}', 'elec', this.value)"
-                  class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                <input type="text" inputmode="decimal" value="${elecVal || ''}" placeholder="0"
+                  onchange="updateDepositValue('${item.month}', 'elec', this.value)"
+                  class="w-full px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-sky-600 dark:text-sky-400 mb-1">Voda (Kč)</label>
-                <input type="text" inputmode="decimal" value="${waterVal ? String(waterVal).replace('.', ',') : ''}" placeholder="0"
-                  onchange="updateDepositAmount('${item.month}', 'water', this.value)"
-                  class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <input type="text" inputmode="decimal" value="${waterVal || ''}" placeholder="0"
+                  onchange="updateDepositValue('${item.month}', 'water', this.value)"
+                  class="w-full px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
               </div>
             </div>
 
-            <div class="pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-              <span class="text-xs text-zinc-500 dark:text-zinc-400">
-                Celkem: <strong class="text-zinc-900 dark:text-white">${currencyFormatter.format(sum)}</strong>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 tabular-nums">
+                Celkem: <strong class="text-zinc-900 dark:text-white">${currencyFormatter.format(elecVal + waterVal)}</strong>
               </span>
-              <button onclick="payDefaultDeposit('${item.month}')"
-                class="text-xs font-semibold text-ios-blue bg-ios-blue/10 px-3 py-1.5 rounded-xl active:scale-95 transition">
+              <button type="button" onclick="fillDefaultDeposit('${item.month}')"
+                class="text-xs font-bold text-brand-iosBlue bg-blue-500/10 hover:bg-blue-500/15 px-3 py-1.5 rounded-xl active:scale-95 transition">
                 Zaplatit výchozí
               </button>
             </div>
@@ -1276,152 +1719,43 @@
       }).join('');
     }
 
-    function updateDepositAmount(monthKey, field, rawVal) {
-      const parsed = rawVal.trim() === '' ? 0 : parseLocaleNumber(rawVal);
-      if (isNaN(parsed) || parsed < 0) {
-        showToast('Zadejte platnou nezápornou částku', true);
-        renderDeposits();
-        return;
-      }
+    function updateDepositValue(monthKey, field, rawVal) {
+      const num = parseLocaleNumber(rawVal);
+      const safeNum = (!isNaN(num) && num >= 0) ? num : 0;
       const entry = appState.deposits.find(d => d.month === monthKey);
       if (entry) {
-        entry[field] = parsed;
+        entry[field] = safeNum;
         saveState();
         renderDeposits();
+        showToast('Záloha byla uložena');
       }
     }
 
-    function payDefaultDeposit(monthKey) {
+    function fillDefaultDeposit(monthKey) {
       const entry = appState.deposits.find(d => d.month === monthKey);
-      if (!entry) return;
-      entry.elec = appState.settings.electricityDeposit;
-      entry.water = appState.settings.waterDeposit;
-      saveState();
-      renderDeposits();
-      showToast(`Záloha za ${formatMonthTitleCZ(monthKey)} doplněna`);
+      if (entry) {
+        entry.elec = appState.settings.electricityDeposit;
+        entry.water = appState.settings.waterDeposit;
+        saveState();
+        renderDeposits();
+        showToast(`Doplněny výchozí zálohy (${formatMonthTitleCZ(monthKey)})`);
+      }
     }
 
     function addNextDepositMonth() {
       ensureDepositsUpToCurrent();
-      const lastMonth = appState.deposits[appState.deposits.length - 1].month;
-      const next = nextMonthKey(lastMonth);
-      appState.deposits.push({ month: next, elec: 0, water: 0 });
+      const lastMonth = appState.deposits.length > 0
+        ? appState.deposits[appState.deposits.length - 1].month
+        : DEPOSITS_START_MONTH;
+      const nextM = nextMonthKey(lastMonth);
+      appState.deposits.push({ month: nextM, elec: 0, water: 0 });
       saveState();
       renderDeposits();
-      showToast(`Přidán měsíc ${formatMonthTitleCZ(next)}`);
+      showToast(`Přidán měsíc ${formatMonthTitleCZ(nextM)}`);
     }
 
     /**
-     * Vykreslení karty Elektřina (VT + NT)
-     */
-    function renderElectricityCard(enriched) {
-      const dateEl = document.getElementById('elec-last-date');
-      const consEl = document.getElementById('elec-last-consumption');
-      const costEl = document.getElementById('elec-last-cost');
-      const badgeEl = document.getElementById('elec-trend-badge');
-      const vtDiffEl = document.getElementById('elec-last-vt-diff');
-      const vtValEl = document.getElementById('elec-last-vt-val');
-      const ntDiffEl = document.getElementById('elec-last-nt-diff');
-      const ntValEl = document.getElementById('elec-last-nt-val');
-
-      if (enriched.length === 0) {
-        dateEl.textContent = 'Zatím bez záznamu';
-        consEl.textContent = '—';
-        costEl.textContent = '—';
-        vtDiffEl.textContent = '—';
-        vtValEl.textContent = 'Stav: —';
-        ntDiffEl.textContent = '—';
-        ntValEl.textContent = 'Stav: —';
-        badgeEl.classList.add('hidden');
-        return;
-      }
-
-      const last = enriched[enriched.length - 1];
-      dateEl.textContent = `Odečet ${formatDateCZ(last.date)}`;
-      vtValEl.textContent = `Stav: ${numFormatter.format(last.vt)} kWh`;
-      ntValEl.textContent = `Stav: ${numFormatter.format(last.nt)} kWh`;
-
-      if (last.isInitial) {
-        consEl.textContent = 'Počáteční stav';
-        costEl.textContent = '—';
-        vtDiffEl.textContent = 'Počáteční';
-        ntDiffEl.textContent = 'Počáteční';
-        badgeEl.classList.add('hidden');
-      } else {
-        consEl.textContent = `${numFormatter.format(last.consumption)} kWh`;
-        costEl.textContent = currencyFormatter.format(last.cost);
-        vtDiffEl.textContent = `+${numFormatter.format(last.diffVT)} kWh`;
-        ntDiffEl.textContent = `+${numFormatter.format(last.diffNT)} kWh`;
-        renderTrendBadge(badgeEl, enriched);
-      }
-    }
-
-    /**
-     * Vykreslení karty Voda
-     */
-    function renderWaterCard(enriched) {
-      const dateEl = document.getElementById('water-last-date');
-      const consEl = document.getElementById('water-last-consumption');
-      const costEl = document.getElementById('water-last-cost');
-      const valEl = document.getElementById('water-last-value');
-      const badgeEl = document.getElementById('water-trend-badge');
-
-      if (enriched.length === 0) {
-        dateEl.textContent = 'Zatím bez záznamu';
-        consEl.textContent = '—';
-        costEl.textContent = '—';
-        valEl.textContent = '—';
-        badgeEl.classList.add('hidden');
-        return;
-      }
-
-      const last = enriched[enriched.length - 1];
-      dateEl.textContent = `Odečet ${formatDateCZ(last.date)}`;
-      valEl.textContent = `${numFormatter.format(last.value)} m³`;
-
-      if (last.isInitial) {
-        consEl.textContent = 'Počáteční stav';
-        costEl.textContent = '—';
-        badgeEl.classList.add('hidden');
-      } else {
-        consEl.textContent = `${numFormatter.format(last.consumption)} m³`;
-        costEl.textContent = currencyFormatter.format(last.cost);
-        renderTrendBadge(badgeEl, enriched);
-      }
-    }
-
-    /**
-     * Výpočet a zobrazení procentuálního trendu oproti předchozímu období
-     */
-    function renderTrendBadge(badgeEl, enriched) {
-      if (enriched.length < 3) {
-        badgeEl.classList.add('hidden');
-        return;
-      }
-      const last = enriched[enriched.length - 1];
-      const prev = enriched[enriched.length - 2];
-
-      if (!prev || prev.consumption <= 0 || last.consumption < 0) {
-        badgeEl.classList.add('hidden');
-        return;
-      }
-
-      const pct = Math.round(((last.consumption - prev.consumption) / prev.consumption) * 100);
-      badgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full';
-      if (pct > 0) {
-        badgeEl.textContent = `+${pct} %`;
-        badgeEl.classList.add('bg-red-500/15', 'text-red-600', 'dark:text-red-400');
-      } else if (pct < 0) {
-        badgeEl.textContent = `${pct} %`;
-        badgeEl.classList.add('bg-green-500/15', 'text-green-600', 'dark:text-green-400');
-      } else {
-        badgeEl.textContent = '0 %';
-        badgeEl.classList.add('bg-zinc-200', 'dark:bg-zinc-800', 'text-zinc-600', 'dark:text-zinc-400');
-      }
-    }
-
-    /**
-     * Ovládání grafu: přepínače měřiče, metriky a typu grafu
+     * Přepínače segmentů
      */
     function updateSegmentUI(activeId, allIds) {
       const activeClasses = ['bg-white', 'dark:bg-zinc-700', 'text-zinc-900', 'dark:text-white', 'shadow-sm'];
@@ -1439,233 +1773,17 @@
       });
     }
 
-    function setChartMeter(meterType) {
-      chartMeter = meterType;
-      updateSegmentUI(`chart-seg-${meterType}`, ['chart-seg-electricity', 'chart-seg-water']);
-      renderChart();
-    }
-
-    function setChartMetric(metric) {
-      chartMetric = metric;
-      updateSegmentUI(`chart-metric-${metric}`, ['chart-metric-consumption', 'chart-metric-finance']);
-      const styleBtn = document.getElementById('chart-style-toggle');
-      styleBtn.classList.toggle('hidden', metric === 'finance');
-      renderChart();
-    }
-
-    function toggleChartStyle() {
-      chartStyle = chartStyle === 'bar' ? 'line' : 'bar';
-      document.getElementById('chart-style-toggle').textContent = chartStyle === 'bar' ? 'Čárový' : 'Sloupcový';
-      renderChart();
-    }
-
     /**
-     * Vykreslení interaktivního grafu pomocí Chart.js
-     */
-    function renderChart() {
-      const enriched = getEnrichedReadings(chartMeter).filter(r => !r.isInitial && r.consumption !== null && r.consumption >= 0);
-      const unit = chartMeter === 'electricity' ? 'kWh' : 'm³';
-      const emptyEl = document.getElementById('chart-empty-state');
-      const canvas = document.getElementById('consumptionChart');
-
-      const lbl1 = document.getElementById('chart-summary-label-1');
-      const val1 = document.getElementById('chart-summary-val-1');
-      const lbl2 = document.getElementById('chart-summary-label-2');
-      const val2 = document.getElementById('chart-summary-val-2');
-
-      if (consumptionChartInstance) {
-        consumptionChartInstance.destroy();
-        consumptionChartInstance = null;
-      }
-
-      if (enriched.length === 0) {
-        emptyEl.classList.remove('hidden');
-        val1.textContent = '—';
-        val2.textContent = '—';
-        return;
-      }
-
-      emptyEl.classList.add('hidden');
-      const slice = enriched.slice(-12);
-      const labels = slice.map(r => formatShortMonth(r.date));
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
-      const tickColor = isDark ? '#A1A1AA' : '#71717A';
-
-      let datasets = [];
-      let isStacked = false;
-      let type = chartMetric === 'finance' ? 'bar' : chartStyle;
-
-      if (chartMetric === 'finance') {
-        // Režim: Skutečné náklady vs. Zaplacené zálohy (Kč po měsících)
-        const depositByMonth = new Map(appState.deposits.map(d => [d.month, chartMeter === 'electricity' ? (Number(d.elec) || 0) : (Number(d.water) || 0)]));
-        const costs = slice.map(r => Math.round(r.cost));
-        const deposits = slice.map(r => Math.round(depositByMonth.get(r.date.slice(0, 7)) || 0));
-        const sumCost = costs.reduce((a, b) => a + b, 0);
-        const sumDep = deposits.reduce((a, b) => a + b, 0);
-        const sumBal = sumDep - sumCost;
-
-        lbl1.textContent = 'Náklady / Zaplaceno';
-        val1.textContent = `${currencyFormatter.format(sumCost)} / ${currencyFormatter.format(sumDep)}`;
-        lbl2.textContent = sumBal >= 0 ? 'Přeplatek v grafu' : 'Nedoplatek v grafu';
-        val2.textContent = `${sumBal >= 0 ? '+' : '-'}${currencyFormatter.format(Math.abs(sumBal))}`;
-
-        datasets = [
-          {
-            type: 'bar',
-            label: 'Skutečné náklady (Kč)',
-            data: costs,
-            backgroundColor: chartMeter === 'electricity' ? '#F59E0B' : '#0EA5E9',
-            borderRadius: 8,
-            maxBarThickness: 28,
-            order: 2
-          },
-          {
-            type: 'line',
-            label: 'Zaplacená záloha (Kč)',
-            data: deposits,
-            borderColor: '#34C759',
-            backgroundColor: 'rgba(52, 199, 89, 0.15)',
-            borderWidth: 2.5,
-            borderDash: [5, 5],
-            pointRadius: 3.5,
-            pointBackgroundColor: '#34C759',
-            tension: 0.25,
-            order: 1
-          }
-        ];
-      } else {
-        // Režim: Spotřeba (kWh / m³)
-        const totalCons = slice.reduce((a, r) => a + r.consumption, 0);
-        const totalCost = slice.reduce((a, r) => a + r.cost, 0);
-        lbl1.textContent = 'Celková spotřeba';
-        val1.textContent = `${numFormatter.format(totalCons)} ${unit}`;
-        lbl2.textContent = 'Celková cena';
-        val2.textContent = currencyFormatter.format(totalCost);
-
-        if (chartMeter === 'electricity') {
-          const vtData = slice.map(r => Math.max(0, r.diffVT));
-          const ntData = slice.map(r => Math.max(0, r.diffNT));
-          isStacked = chartStyle === 'bar';
-
-          datasets = [
-            {
-              label: 'Vysoký tarif VT (kWh)',
-              data: vtData,
-              backgroundColor: chartStyle === 'bar' ? '#F59E0B' : 'rgba(245, 158, 11, 0.18)',
-              borderColor: '#F59E0B',
-              borderWidth: chartStyle === 'line' ? 2.5 : 0,
-              borderRadius: chartStyle === 'bar' ? 6 : 0,
-              maxBarThickness: 32,
-              tension: 0.35,
-              fill: chartStyle === 'line',
-              pointRadius: chartStyle === 'line' ? 3.5 : 0
-            },
-            {
-              label: 'Nízký tarif NT (kWh)',
-              data: ntData,
-              backgroundColor: chartStyle === 'bar' ? '#6366F1' : 'rgba(99, 102, 241, 0.18)',
-              borderColor: '#6366F1',
-              borderWidth: chartStyle === 'line' ? 2.5 : 0,
-              borderRadius: chartStyle === 'bar' ? 6 : 0,
-              maxBarThickness: 32,
-              tension: 0.35,
-              fill: chartStyle === 'line',
-              pointRadius: chartStyle === 'line' ? 3.5 : 0
-            }
-          ];
-        } else {
-          const waterData = slice.map(r => r.consumption);
-          datasets = [
-            {
-              label: 'Spotřeba vody (m³)',
-              data: waterData,
-              backgroundColor: chartStyle === 'bar' ? '#0EA5E9' : 'rgba(14, 165, 233, 0.2)',
-              borderColor: '#0EA5E9',
-              borderWidth: chartStyle === 'line' ? 3 : 0,
-              borderRadius: chartStyle === 'bar' ? 8 : 0,
-              maxBarThickness: 34,
-              tension: 0.35,
-              fill: chartStyle === 'line',
-              pointRadius: chartStyle === 'line' ? 4 : 0
-            }
-          ];
-        }
-      }
-
-      const ctx = canvas.getContext('2d');
-      consumptionChartInstance = new Chart(ctx, {
-        type,
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: {
-              display: datasets.length > 1,
-              position: 'bottom',
-              labels: {
-                color: tickColor,
-                boxWidth: 10,
-                boxHeight: 10,
-                usePointStyle: true,
-                padding: 14,
-                font: { size: 11 }
-              }
-            },
-            tooltip: {
-              backgroundColor: isDark ? '#27272A' : '#18181B',
-              titleColor: '#FFFFFF',
-              bodyColor: '#E4E4E7',
-              padding: 10,
-              cornerRadius: 12,
-              callbacks: {
-                label: (ctx) => {
-                  const val = ctx.parsed.y;
-                  if (chartMetric === 'finance') {
-                    return `${ctx.dataset.label}: ${currencyFormatter.format(val)}`;
-                  }
-                  return `${ctx.dataset.label}: ${numFormatter.format(val)} ${unit}`;
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              stacked: isStacked,
-              grid: { display: false },
-              ticks: { color: tickColor, font: { size: 11 } }
-            },
-            y: {
-              stacked: isStacked,
-              beginAtZero: true,
-              grid: { color: gridColor },
-              border: { display: false },
-              ticks: { color: tickColor, font: { size: 11 }, maxTicksLimit: 5 }
-            }
-          }
-        }
-      });
-    }
-
-    /**
-     * Přepínání měřiče ve formuláři PŘIDAT
+     * Formulář PŘIDAT ODEČET
      */
     function selectFormMeter(meterType) {
       document.getElementById('input-meter-type').value = meterType;
       updateSegmentUI(`form-meter-${meterType}`, ['form-meter-electricity', 'form-meter-water']);
-
       document.getElementById('fields-electricity').classList.toggle('hidden', meterType !== 'electricity');
       document.getElementById('fields-water').classList.toggle('hidden', meterType !== 'water');
-
       updateAddFormContext();
     }
 
-    /**
-     * Načtení předchozích stavů pro formulář Přidat
-     */
     function updateAddFormContext() {
       const dateInput = document.getElementById('input-date');
       if (!dateInput.value) {
@@ -1694,9 +1812,6 @@
       calculateLiveDiff();
     }
 
-    /**
-     * Živý náhled výpočtu spotřeby, ceny a bilance vůči záloze během psaní
-     */
     function calculateLiveDiff() {
       const meterType = document.getElementById('input-meter-type').value;
       const dateVal = document.getElementById('input-date').value;
@@ -1738,7 +1853,7 @@
 
         box.classList.remove('hidden');
         mainEl.textContent = `${totalDiff >= 0 ? '+' : ''}${numFormatter.format(totalDiff)} kWh`;
-        mainEl.className = hasWarning ? 'font-bold text-ios-red' : 'font-bold text-zinc-900 dark:text-white';
+        mainEl.className = hasWarning ? 'font-bold text-rose-400 tabular-nums' : 'font-bold text-white tabular-nums';
 
         breakRow.classList.remove('hidden');
         breakEl.textContent = `VT ${numFormatter.format(diffVT)} kWh • NT ${numFormatter.format(diffNT)} kWh`;
@@ -1748,8 +1863,7 @@
 
         const isSurplus = balance >= 0;
         balEl.textContent = `${isSurplus ? 'Přeplatek +' : 'Nedoplatek -'}${currencyFormatter.format(Math.abs(balance))}`;
-        balEl.className = isSurplus ? 'font-bold text-green-600 dark:text-green-400' : 'font-bold text-red-600 dark:text-red-400';
-
+        balEl.className = isSurplus ? 'font-extrabold text-emerald-400 tabular-nums' : 'font-extrabold text-rose-400 tabular-nums';
         warnEl.classList.toggle('hidden', !hasWarning);
       } else {
         const val = parseLocaleNumber(document.getElementById('input-water').value);
@@ -1767,15 +1881,14 @@
         box.classList.remove('hidden');
         breakRow.classList.add('hidden');
         mainEl.textContent = `${diff >= 0 ? '+' : ''}${numFormatter.format(diff)} m³`;
-        mainEl.className = hasWarning ? 'font-bold text-ios-red' : 'font-bold text-zinc-900 dark:text-white';
+        mainEl.className = hasWarning ? 'font-bold text-rose-400 tabular-nums' : 'font-bold text-white tabular-nums';
         costEl.textContent = currencyFormatter.format(cost);
         depLbl.textContent = `Poměrná záloha (${days} dní)`;
         depVal.textContent = currencyFormatter.format(deposit);
 
         const isSurplus = balance >= 0;
         balEl.textContent = `${isSurplus ? 'Přeplatek +' : 'Nedoplatek -'}${currencyFormatter.format(Math.abs(balance))}`;
-        balEl.className = isSurplus ? 'font-bold text-green-600 dark:text-green-400' : 'font-bold text-red-600 dark:text-red-400';
-
+        balEl.className = isSurplus ? 'font-extrabold text-emerald-400 tabular-nums' : 'font-extrabold text-rose-400 tabular-nums';
         warnEl.classList.toggle('hidden', !hasWarning);
       }
     }
@@ -1784,9 +1897,6 @@
       document.getElementById(id).addEventListener('input', calculateLiveDiff);
     });
 
-    /**
-     * Odeslání formuláře a uložení odečtu
-     */
     document.getElementById('reading-form').addEventListener('submit', function (e) {
       e.preventDefault();
 
@@ -1837,12 +1947,11 @@
       saveState();
       showToast('Odečet byl úspěšně uložen');
 
-      setChartMeter(type);
       switchTab('overview');
     });
 
     /**
-     * Filtr a vykreslení záložky HISTORIE
+     * Záložka HISTORIE
      */
     function setHistoryFilter(filter) {
       historyFilter = filter;
@@ -1873,7 +1982,7 @@
       emptyEl.classList.add('hidden');
       listEl.innerHTML = combined.map(item => {
         const isElec = item.type === 'electricity';
-        const iconBg = isElec ? 'bg-amber-500/15 text-amber-500' : 'bg-sky-500/15 text-sky-500';
+        const iconBg = isElec ? 'bg-amber-500/12 text-amber-500' : 'bg-sky-500/12 text-sky-500';
         const iconSvg = isElec
           ? '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />'
           : '<path stroke-linecap="round" stroke-linejoin="round" d="M12 2.25c-4.5 5.4-7.5 8.85-7.5 12.45a7.5 7.5 0 0015 0c0-3.6-3-7.05-7.5-12.45z" />';
@@ -1887,8 +1996,8 @@
         let statsHtml = '';
         if (item.isInitial) {
           statsHtml = `
-            <div class="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs">
-              <span class="px-2 py-0.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 font-medium">Počáteční stav</span>
+            <div class="mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 font-semibold">Počáteční stav</span>
               <span class="text-zinc-400">Výchozí bod měření</span>
             </div>
           `;
@@ -1896,21 +2005,21 @@
           const unit = isElec ? 'kWh' : 'm³';
           const isSurplus = item.balance >= 0;
           const balClass = isSurplus
-            ? 'bg-green-500/15 text-green-600 dark:text-green-400'
-            : 'bg-red-500/15 text-red-600 dark:text-red-400';
-          const balText = `${isSurplus ? 'Přeplatek +' : 'Nedoplatek -'}${currencyFormatter.format(Math.abs(item.balance))}`;
+            ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+            : 'bg-rose-500/12 text-rose-600 dark:text-rose-400';
+          const balText = `${isSurplus ? '+' : '-'}${currencyFormatter.format(Math.abs(item.balance))}`;
 
           const subBreakdown = isElec
-            ? `<span class="text-[11px] text-zinc-400 dark:text-zinc-500">VT +${numFormatter.format(item.diffVT)} • NT +${numFormatter.format(item.diffNT)}</span>`
-            : `<span class="text-[11px] text-zinc-400 dark:text-zinc-500">Období ${item.days} dní</span>`;
+            ? `<span class="text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums">VT +${numFormatter.format(item.diffVT)} • NT +${numFormatter.format(item.diffNT)}</span>`
+            : `<span class="text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums">Období ${item.days} dní</span>`;
 
           statsHtml = `
-            <div class="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-2">
+            <div class="mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between gap-2">
               <div>
-                <p class="text-xs font-bold text-zinc-900 dark:text-white">+${numFormatter.format(item.consumption)} ${unit} <span class="font-semibold text-zinc-500 dark:text-zinc-400">(${currencyFormatter.format(item.cost)})</span></p>
+                <p class="text-xs font-extrabold text-zinc-900 dark:text-white tabular-nums">+${numFormatter.format(item.consumption)} ${unit} <span class="font-semibold text-zinc-500 dark:text-zinc-400">(${currencyFormatter.format(item.cost)})</span></p>
                 ${subBreakdown}
               </div>
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-xl shrink-0 ${balClass}">
+              <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-xl shrink-0 tabular-nums ${balClass}">
                 ${balText}
               </span>
             </div>
@@ -1918,22 +2027,22 @@
         }
 
         return `
-          <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-4 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80">
+          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[24px] p-4 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-2xl ${iconBg} flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     ${iconSvg}
                   </svg>
                 </div>
                 <div class="min-w-0">
-                  <p class="text-sm font-bold text-zinc-900 dark:text-white truncate">${titleHtml}</p>
+                  <p class="text-sm font-extrabold text-zinc-900 dark:text-white truncate tabular-nums">${titleHtml}</p>
                   <p class="text-xs text-zinc-500 dark:text-zinc-400">${isElec ? 'Elektroměr' : 'Vodoměr'} • ${formatDateCZ(item.date)}</p>
                   ${safeNote ? `<p class="text-[11px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">${safeNote}</p>` : ''}
                 </div>
               </div>
               <button onclick="confirmDeleteReading('${item.id}')" aria-label="Smazat záznam"
-                class="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-400 hover:text-ios-red active:scale-90 flex items-center justify-center shrink-0 transition">
+                class="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-400 hover:text-rose-500 active:scale-90 flex items-center justify-center shrink-0 transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
                 </svg>
@@ -1952,7 +2061,7 @@
     }
 
     /**
-     * Vykreslení a uložení NASTAVENÍ
+     * Záložka NASTAVENÍ
      */
     function renderSettings() {
       document.getElementById('setting-vt-price').value = String(appState.settings.vtPrice).replace('.', ',');
@@ -1994,7 +2103,6 @@
 
       document.documentElement.classList.toggle('dark', shouldBeDark);
       updateSegmentUI(`theme-${mode}`, ['theme-light', 'theme-dark', 'theme-system']);
-      if (currentTab === 'overview') renderChart();
     }
 
     function setTheme(mode) {
@@ -2074,6 +2182,9 @@
           }
           if (Array.isArray(parsed.deposits)) {
             appState.deposits = parsed.deposits;
+          }
+          if (parsed.wasteSchedule && Object.keys(parsed.wasteSchedule).length > 0) {
+            appState.wasteSchedule = parsed.wasteSchedule;
           }
           ensureDepositsUpToCurrent();
           saveState();
@@ -2166,8 +2277,8 @@
       document.getElementById('toast-text').textContent = message;
 
       inner.className = isError
-        ? 'px-4 py-2.5 rounded-full bg-ios-red text-white text-xs font-semibold shadow-lg backdrop-blur-md flex items-center gap-2 whitespace-nowrap'
-        : 'px-4 py-2.5 rounded-full bg-zinc-900/90 dark:bg-white/95 text-white dark:text-zinc-900 text-xs font-semibold shadow-lg backdrop-blur-md flex items-center gap-2 whitespace-nowrap';
+        ? 'px-4 py-2.5 rounded-full bg-rose-600 text-white text-xs font-bold shadow-xl backdrop-blur-md flex items-center gap-2 whitespace-nowrap'
+        : 'px-4 py-2.5 rounded-full bg-zinc-900/95 dark:bg-white/95 text-white dark:text-zinc-900 text-xs font-bold shadow-xl backdrop-blur-md flex items-center gap-2 whitespace-nowrap';
 
       toast.classList.remove('opacity-0', '-translate-y-4');
       toast.classList.add('opacity-100', 'translate-y-0');
