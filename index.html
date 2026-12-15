@@ -297,7 +297,7 @@
             </button>
             <button id="chart-metric-finance" onclick="setChartMetric('finance')"
               class="py-1.5 text-[11px] font-semibold rounded-xl transition-all text-zinc-500 dark:text-zinc-400">
-              Náklady vs. Záloha (Kč)
+              Náklady vs. Zaplacené zálohy
             </button>
           </div>
 
@@ -453,7 +453,50 @@
       </section>
 
       <!-- ========================================================= -->
-      <!-- ZÁLOŽKA 3: HISTORIE                                       -->
+      <!-- ZÁLOŽKA 3: ZÁLOHY (ZAPLACENÉ ZÁLOHY PO MĚSÍCÍCH)          -->
+      <!-- ========================================================= -->
+      <section id="tab-deposits" class="tab-panel hidden space-y-4">
+
+        <!-- Souhrnná karta zaplacených záloh -->
+        <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-5 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Celkem zaplaceno od července 2026</p>
+              <p id="deposits-total-sum" class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white mt-1">0 Kč</p>
+            </div>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-ios-blue/10 text-ios-blue">
+              Splatnost 14. dne
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+            <div class="rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 px-3 py-2">
+              <p class="text-[11px] font-medium text-amber-700 dark:text-amber-300">Elektřina celkem</p>
+              <p id="deposits-elec-sum" class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5">0 Kč</p>
+            </div>
+            <div class="rounded-2xl bg-sky-500/10 dark:bg-sky-500/15 px-3 py-2">
+              <p class="text-[11px] font-medium text-sky-700 dark:text-sky-300">Voda celkem</p>
+              <p id="deposits-water-sum" class="text-sm font-bold text-zinc-900 dark:text-white mt-0.5">0 Kč</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seznam měsíců -->
+        <div id="deposits-list" class="space-y-3"></div>
+
+        <!-- Tlačítko pro přidání dalšího měsíce -->
+        <button onclick="addNextDepositMonth()"
+          class="w-full py-3.5 rounded-2xl bg-ios-card dark:bg-ios-darkCard border border-dashed border-zinc-300 dark:border-zinc-700 text-ios-blue font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Přidat další měsíc
+        </button>
+
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- ZÁLOŽKA 4: HISTORIE                                       -->
       <!-- ========================================================= -->
       <section id="tab-history" class="tab-panel hidden space-y-4">
 
@@ -599,7 +642,7 @@
           <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Správa dat</h3>
           <button onclick="confirmAction('demo')"
             class="w-full py-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-semibold text-xs active:scale-[0.98] transition">
-            Nahrát ukázková data (5 měsíců)
+            Nahrát ukázková data (od července 2026)
           </button>
           <button onclick="confirmAction('clear')"
             class="w-full py-3 rounded-2xl bg-red-500/10 text-ios-red font-semibold text-xs active:scale-[0.98] transition">
@@ -620,12 +663,12 @@
     <!-- ========================================================= -->
     <!-- SPODNÍ NAVIGAČNÍ LIŠTA (iOS Tab Bar)                      -->
     <!-- ========================================================= -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-xl border-t border-zinc-200/70 dark:border-zinc-800/80 pb-safe pt-2 px-2">
-      <div class="grid grid-cols-4 gap-1">
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-xl border-t border-zinc-200/70 dark:border-zinc-800/80 pb-safe pt-2 px-1">
+      <div class="grid grid-cols-5 gap-0.5">
 
         <button id="nav-overview" onclick="switchTab('overview')"
           class="flex flex-col items-center justify-center py-1 rounded-xl text-ios-blue transition-colors">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
           </svg>
           <span class="text-[10px] font-semibold mt-0.5">Přehled</span>
@@ -633,15 +676,23 @@
 
         <button id="nav-add" onclick="switchTab('add')"
           class="flex flex-col items-center justify-center py-1 rounded-xl text-zinc-400 dark:text-zinc-500 transition-colors">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span class="text-[10px] font-semibold mt-0.5">Přidat</span>
+          <span class="text-[10px] font-semibold mt-0.5">Odečet</span>
+        </button>
+
+        <button id="nav-deposits" onclick="switchTab('deposits')"
+          class="flex flex-col items-center justify-center py-1 rounded-xl text-zinc-400 dark:text-zinc-500 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
+          </svg>
+          <span class="text-[10px] font-semibold mt-0.5">Zálohy</span>
         </button>
 
         <button id="nav-history" onclick="switchTab('history')"
           class="flex flex-col items-center justify-center py-1 rounded-xl text-zinc-400 dark:text-zinc-500 transition-colors">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span class="text-[10px] font-semibold mt-0.5">Historie</span>
@@ -649,7 +700,7 @@
 
         <button id="nav-settings" onclick="switchTab('settings')"
           class="flex flex-col items-center justify-center py-1 rounded-xl text-zinc-400 dark:text-zinc-500 transition-colors">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
@@ -697,10 +748,16 @@
   <!-- ========================================================= -->
   <script>
     /**
-     * Klíč pro localStorage (verze 2 s podporou VT/NT a záloh)
+     * Klíč pro localStorage (verze 2 s podporou VT/NT a měsíčních záloh)
      */
     const STORAGE_KEY = 'domaci_spotreba_pwa_v2';
     const AVG_DAYS_PER_MONTH = 30.44;
+    const DEPOSITS_START_MONTH = '2026-07';
+
+    const CZ_MONTHS = [
+      'Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen',
+      'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'
+    ];
 
     /**
      * Výchozí stav aplikace
@@ -714,7 +771,8 @@
         waterDeposit: 850,
         theme: 'system'
       },
-      readings: []
+      readings: [],
+      deposits: [] // { month: 'YYYY-MM', elec: Number, water: Number }
     };
 
     // UI proměnné
@@ -736,32 +794,90 @@
     });
 
     /**
-     * Vygeneruje realistická česká ukázková data za posledních 5 měsíců (6 odečtů = 5 období)
+     * Vygeneruje realistická česká ukázková data od července 2026
      */
     function getSampleReadings() {
-      const today = new Date();
-      const dateMonthsAgo = (monthsAgo) => {
-        const d = new Date(today.getFullYear(), today.getMonth() - monthsAgo, Math.min(today.getDate(), 28));
-        return d.toISOString().split('T')[0];
-      };
-
       return [
-        // Elektřina (VT + NT)
-        { id: 'demo-e-1', type: 'electricity', date: dateMonthsAgo(5), vt: 10200, nt: 21500, note: 'Počáteční odečet' },
-        { id: 'demo-e-2', type: 'electricity', date: dateMonthsAgo(4), vt: 10410, nt: 21960, note: 'Měsíční odečet' },
-        { id: 'demo-e-3', type: 'electricity', date: dateMonthsAgo(3), vt: 10640, nt: 22480, note: 'Měsíční odečet' },
-        { id: 'demo-e-4', type: 'electricity', date: dateMonthsAgo(2), vt: 10895, nt: 23060, note: 'Chladnější období' },
-        { id: 'demo-e-5', type: 'electricity', date: dateMonthsAgo(1), vt: 11140, nt: 23600, note: 'Měsíční odečet' },
-        { id: 'demo-e-6', type: 'electricity', date: dateMonthsAgo(0), vt: 11365, nt: 24090, note: 'Aktuální měsíc' },
+        // Elektřina (VT + NT) od července 2026
+        { id: 'demo-e-1', type: 'electricity', date: '2026-07-01', vt: 10200, nt: 21500, note: 'Počáteční odečet' },
+        { id: 'demo-e-2', type: 'electricity', date: '2026-08-01', vt: 10410, nt: 21960, note: 'Měsíční odečet' },
+        { id: 'demo-e-3', type: 'electricity', date: '2026-09-01', vt: 10640, nt: 22480, note: 'Měsíční odečet' },
+        { id: 'demo-e-4', type: 'electricity', date: '2026-10-01', vt: 10895, nt: 23060, note: 'Chladnější období' },
+        { id: 'demo-e-5', type: 'electricity', date: '2026-11-01', vt: 11140, nt: 23600, note: 'Měsíční odečet' },
+        { id: 'demo-e-6', type: 'electricity', date: '2026-12-01', vt: 11365, nt: 24090, note: 'Aktuální měsíc' },
 
-        // Voda (m³)
-        { id: 'demo-w-1', type: 'water', date: dateMonthsAgo(5), value: 382.0, note: 'Počáteční odečet' },
-        { id: 'demo-w-2', type: 'water', date: dateMonthsAgo(4), value: 388.4, note: 'Měsíční odečet' },
-        { id: 'demo-w-3', type: 'water', date: dateMonthsAgo(3), value: 395.6, note: 'Měsíční odečet' },
-        { id: 'demo-w-4', type: 'water', date: dateMonthsAgo(2), value: 402.1, note: 'Měsíční odečet' },
-        { id: 'demo-w-5', type: 'water', date: dateMonthsAgo(1), value: 409.5, note: 'Měsíční odečet' },
-        { id: 'demo-w-6', type: 'water', date: dateMonthsAgo(0), value: 416.2, note: 'Aktuální měsíc' }
+        // Voda (m³) od července 2026
+        { id: 'demo-w-1', type: 'water', date: '2026-07-01', value: 382.0, note: 'Počáteční odečet' },
+        { id: 'demo-w-2', type: 'water', date: '2026-08-01', value: 388.4, note: 'Měsíční odečet' },
+        { id: 'demo-w-3', type: 'water', date: '2026-09-01', value: 395.6, note: 'Měsíční odečet' },
+        { id: 'demo-w-4', type: 'water', date: '2026-10-01', value: 402.1, note: 'Měsíční odečet' },
+        { id: 'demo-w-5', type: 'water', date: '2026-11-01', value: 409.5, note: 'Měsíční odečet' },
+        { id: 'demo-w-6', type: 'water', date: '2026-12-01', value: 416.2, note: 'Aktuální měsíc' }
       ];
+    }
+
+    /**
+     * Vygeneruje ukázkové zaplacené zálohy od července 2026 do aktuálního měsíce
+     */
+    function getSampleDeposits() {
+      const months = getMonthsRange(DEPOSITS_START_MONTH, getCurrentMonthKey());
+      return months.map((m, idx) => ({
+        month: m,
+        elec: idx === months.length - 1 ? 0 : appState.settings.electricityDeposit,
+        water: idx === months.length - 1 ? 0 : appState.settings.waterDeposit
+      }));
+    }
+
+    /**
+     * Pomocné funkce pro práci s měsíci (YYYY-MM)
+     */
+    function getCurrentMonthKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function nextMonthKey(monthKey) {
+      const [y, m] = monthKey.split('-').map(Number);
+      const d = new Date(y, m, 1); // m je 1-based, takže new Date(y, m, 1) je další měsíc
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getMonthsRange(startKey, endKey) {
+      const result = [];
+      let curr = startKey;
+      const limit = endKey < startKey ? startKey : endKey;
+      let guard = 0;
+      while (curr <= limit && guard < 120) {
+        result.push(curr);
+        curr = nextMonthKey(curr);
+        guard++;
+      }
+      return result;
+    }
+
+    function formatMonthTitleCZ(monthKey) {
+      const [y, m] = monthKey.split('-').map(Number);
+      return `${CZ_MONTHS[m - 1]} ${y}`;
+    }
+
+    function formatDueDateCZ(monthKey) {
+      const [y, m] = monthKey.split('-').map(Number);
+      return `14. ${m}. ${y}`;
+    }
+
+    /**
+     * Zajistí, že v appState.deposits existují všechny měsíce od července 2026 do aktuálního měsíce
+     */
+    function ensureDepositsUpToCurrent() {
+      if (!Array.isArray(appState.deposits)) appState.deposits = [];
+      const existingMap = new Map(appState.deposits.map(d => [d.month, d]));
+      const targetMonths = getMonthsRange(DEPOSITS_START_MONTH, getCurrentMonthKey());
+      targetMonths.forEach(m => {
+        if (!existingMap.has(m)) {
+          existingMap.set(m, { month: m, elec: 0, water: 0 });
+        }
+      });
+      appState.deposits = Array.from(existingMap.values()).sort((a, b) => a.month.localeCompare(b.month));
     }
 
     /**
@@ -772,6 +888,8 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
           appState.readings = getSampleReadings();
+          appState.deposits = getSampleDeposits();
+          ensureDepositsUpToCurrent();
           saveState();
           return;
         }
@@ -785,9 +903,13 @@
           theme: parsed?.settings?.theme || 'system'
         };
         appState.readings = Array.isArray(parsed?.readings) ? parsed.readings : [];
+        appState.deposits = Array.isArray(parsed?.deposits) ? parsed.deposits : [];
+        ensureDepositsUpToCurrent();
       } catch (err) {
         console.error('Chyba při načítání dat:', err);
         appState.readings = getSampleReadings();
+        appState.deposits = getSampleDeposits();
+        ensureDepositsUpToCurrent();
       }
     }
 
@@ -926,6 +1048,7 @@
       const titles = {
         overview: { sub: 'Domácnost', main: 'Přehled' },
         add: { sub: 'Nový záznam', main: 'Přidat odečet' },
+        deposits: { sub: 'Splatnost 14. dne', main: 'Zálohy' },
         history: { sub: 'Archiv měření', main: 'Historie' },
         settings: { sub: 'Konfigurace', main: 'Nastavení' }
       };
@@ -933,7 +1056,7 @@
       document.getElementById('header-subtitle').textContent = titles[tabName].sub;
       document.getElementById('header-title').textContent = titles[tabName].main;
 
-      ['overview', 'add', 'history', 'settings'].forEach(t => {
+      ['overview', 'add', 'deposits', 'history', 'settings'].forEach(t => {
         const panel = document.getElementById(`tab-${t}`);
         const navBtn = document.getElementById(`nav-${t}`);
         if (t === tabName) {
@@ -949,6 +1072,7 @@
 
       if (tabName === 'overview') renderOverview();
       if (tabName === 'add') updateAddFormContext();
+      if (tabName === 'deposits') renderDeposits();
       if (tabName === 'history') renderHistory();
       if (tabName === 'settings') renderSettings();
 
@@ -970,32 +1094,44 @@
 
     /**
      * Vykreslení hlavní karty "Zálohy vs. skutečnost"
+     * Počítá se přímo z rozdílu: (Součet zaplacených záloh od 07/2026) - (Skutečné náklady spotřeby)
      */
     function renderBalanceCard(elecEnriched, waterEnriched) {
-      const calcTotals = (list) => {
+      const paidElec = appState.deposits.reduce((s, d) => s + (Number(d.elec) || 0), 0);
+      const paidWater = appState.deposits.reduce((s, d) => s + (Number(d.water) || 0), 0);
+
+      const calcCost = (list) => {
         const periods = list.filter(r => !r.isInitial && r.cost !== null);
-        const cost = periods.reduce((s, r) => s + r.cost, 0);
-        const deposit = periods.reduce((s, r) => s + r.deposit, 0);
-        const days = periods.reduce((s, r) => s + r.days, 0);
-        const firstDate = list.length > 0 ? list[0].date : null;
-        const lastDate = list.length > 0 ? list[list.length - 1].date : null;
-        return { cost, deposit, balance: deposit - cost, days, hasPeriods: periods.length > 0, firstDate, lastDate };
+        return {
+          cost: periods.reduce((s, r) => s + r.cost, 0),
+          hasPeriods: periods.length > 0
+        };
       };
 
-      const eTot = calcTotals(elecEnriched);
-      const wTot = calcTotals(waterEnriched);
+      const eCostObj = calcCost(elecEnriched);
+      const wCostObj = calcCost(waterEnriched);
+
+      const eTot = {
+        cost: eCostObj.cost,
+        deposit: paidElec,
+        balance: paidElec - eCostObj.cost,
+        hasData: eCostObj.hasPeriods || paidElec > 0
+      };
+      const wTot = {
+        cost: wCostObj.cost,
+        deposit: paidWater,
+        balance: paidWater - wCostObj.cost,
+        hasData: wCostObj.hasPeriods || paidWater > 0
+      };
 
       const totalCost = eTot.cost + wTot.cost;
       const totalDeposit = eTot.deposit + wTot.deposit;
       const totalBalance = totalDeposit - totalCost;
-      const hasAny = eTot.hasPeriods || wTot.hasPeriods;
+      const hasAny = eTot.hasData || wTot.hasData;
 
-      // Rozsah dat
-      const allDates = [eTot.firstDate, wTot.firstDate, eTot.lastDate, wTot.lastDate].filter(Boolean).sort();
-      const periodLabel = allDates.length >= 2
-        ? `Období ${formatDateCZ(allDates[0])} – ${formatDateCZ(allDates[allDates.length - 1])}`
-        : 'Zadejte alespoň 2 odečty pro výpočet bilance';
-      document.getElementById('balance-period-label').textContent = periodLabel;
+      const paidMonthsCount = appState.deposits.filter(d => (Number(d.elec) || 0) > 0 || (Number(d.water) || 0) > 0).length;
+      document.getElementById('balance-period-label').textContent =
+        `Zaplacené zálohy od července 2026 (${paidMonthsCount} ${paidMonthsCount === 1 ? 'měsíc' : (paidMonthsCount >= 2 && paidMonthsCount <= 4 ? 'měsíce' : 'měsíců')})`;
 
       const badgeEl = document.getElementById('balance-total-badge');
       const amountEl = document.getElementById('balance-total-amount');
@@ -1023,24 +1159,23 @@
           ? 'text-3xl font-bold tracking-tight text-green-600 dark:text-green-400'
           : 'text-3xl font-bold tracking-tight text-red-600 dark:text-red-400';
 
-        subEl.textContent = isSurplus ? 'Odhadovaný přeplatek celkem' : 'Odhadovaný nedoplatek celkem';
+        subEl.textContent = isSurplus ? 'Přeplatek na zaplacených zálohách' : 'Nedoplatek oproti zaplaceným zálohám';
         costEl.textContent = currencyFormatter.format(totalCost);
         depEl.textContent = currencyFormatter.format(totalDeposit);
       }
 
-      // Pomocná funkce pro aktualizaci progress baru jednoho média
       const updateSubBar = (prefix, tot) => {
         const statusEl = document.getElementById(`bal-${prefix}-status`);
         const barEl = document.getElementById(`bal-${prefix}-bar`);
         const cEl = document.getElementById(`bal-${prefix}-cost`);
         const dEl = document.getElementById(`bal-${prefix}-deposit`);
 
-        if (!tot.hasPeriods) {
+        if (!tot.hasData) {
           statusEl.textContent = '—';
           statusEl.className = 'font-bold text-zinc-400';
           barEl.style.width = '0%';
           cEl.textContent = 'Skutečnost: —';
-          dEl.textContent = 'Zálohy: —';
+          dEl.textContent = 'Zaplaceno: —';
           return;
         }
 
@@ -1050,7 +1185,7 @@
           ? 'font-bold text-green-600 dark:text-green-400'
           : 'font-bold text-red-600 dark:text-red-400';
 
-        const ratio = tot.deposit > 0 ? Math.min(100, Math.round((tot.cost / tot.deposit) * 100)) : 100;
+        const ratio = tot.deposit > 0 ? Math.min(100, Math.round((tot.cost / tot.deposit) * 100)) : (tot.cost > 0 ? 100 : 0);
         barEl.style.width = `${ratio}%`;
         if (!isSurplus) {
           barEl.className = 'h-full rounded-full bg-ios-red transition-all duration-500';
@@ -1061,11 +1196,119 @@
         }
 
         cEl.textContent = `Skutečnost: ${currencyFormatter.format(tot.cost)}`;
-        dEl.textContent = `Zálohy (${tot.days} dní): ${currencyFormatter.format(tot.deposit)}`;
+        dEl.textContent = `Zaplaceno: ${currencyFormatter.format(tot.deposit)}`;
       };
 
       updateSubBar('elec', eTot);
       updateSubBar('water', wTot);
+    }
+
+    /**
+     * Vykreslení záložky ZÁLOHY (Zaplacené zálohy po měsících)
+     */
+    function renderDeposits() {
+      ensureDepositsUpToCurrent();
+
+      const totalElec = appState.deposits.reduce((s, d) => s + (Number(d.elec) || 0), 0);
+      const totalWater = appState.deposits.reduce((s, d) => s + (Number(d.water) || 0), 0);
+
+      document.getElementById('deposits-total-sum').textContent = currencyFormatter.format(totalElec + totalWater);
+      document.getElementById('deposits-elec-sum').textContent = currencyFormatter.format(totalElec);
+      document.getElementById('deposits-water-sum').textContent = currencyFormatter.format(totalWater);
+
+      const listEl = document.getElementById('deposits-list');
+      // Zobrazíme nejnovější měsíce nahoře pro rychlý přístup
+      const sorted = [...appState.deposits].sort((a, b) => b.month.localeCompare(a.month));
+
+      listEl.innerHTML = sorted.map(item => {
+        const elecVal = Number(item.elec) || 0;
+        const waterVal = Number(item.water) || 0;
+        const sum = elecVal + waterVal;
+
+        let statusText = 'Nezaplaceno';
+        let statusClass = 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400';
+        if (elecVal > 0 && waterVal > 0) {
+          statusText = 'Zaplaceno';
+          statusClass = 'bg-green-500/15 text-green-600 dark:text-green-400';
+        } else if (elecVal > 0 || waterVal > 0) {
+          statusText = 'Částečně';
+          statusClass = 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
+        }
+
+        return `
+          <div class="bg-ios-card dark:bg-ios-darkCard rounded-3xl p-4 shadow-sm border border-zinc-200/60 dark:border-zinc-800/80 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-zinc-900 dark:text-white">${formatMonthTitleCZ(item.month)}</h4>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Splatnost ${formatDueDateCZ(item.month)}</p>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${statusClass}">
+                ${statusText}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-amber-600 dark:text-amber-400 mb-1">Elektřina (Kč)</label>
+                <input type="text" inputmode="decimal" value="${elecVal ? String(elecVal).replace('.', ',') : ''}" placeholder="0"
+                  onchange="updateDepositAmount('${item.month}', 'elec', this.value)"
+                  class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-sky-600 dark:text-sky-400 mb-1">Voda (Kč)</label>
+                <input type="text" inputmode="decimal" value="${waterVal ? String(waterVal).replace('.', ',') : ''}" placeholder="0"
+                  onchange="updateDepositAmount('${item.month}', 'water', this.value)"
+                  class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
+              <span class="text-xs text-zinc-500 dark:text-zinc-400">
+                Celkem: <strong class="text-zinc-900 dark:text-white">${currencyFormatter.format(sum)}</strong>
+              </span>
+              <button onclick="payDefaultDeposit('${item.month}')"
+                class="text-xs font-semibold text-ios-blue bg-ios-blue/10 px-3 py-1.5 rounded-xl active:scale-95 transition">
+                Zaplatit výchozí
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateDepositAmount(monthKey, field, rawVal) {
+      const parsed = rawVal.trim() === '' ? 0 : parseLocaleNumber(rawVal);
+      if (isNaN(parsed) || parsed < 0) {
+        showToast('Zadejte platnou nezápornou částku', true);
+        renderDeposits();
+        return;
+      }
+      const entry = appState.deposits.find(d => d.month === monthKey);
+      if (entry) {
+        entry[field] = parsed;
+        saveState();
+        renderDeposits();
+      }
+    }
+
+    function payDefaultDeposit(monthKey) {
+      const entry = appState.deposits.find(d => d.month === monthKey);
+      if (!entry) return;
+      entry.elec = appState.settings.electricityDeposit;
+      entry.water = appState.settings.waterDeposit;
+      saveState();
+      renderDeposits();
+      showToast(`Záloha za ${formatMonthTitleCZ(monthKey)} doplněna`);
+    }
+
+    function addNextDepositMonth() {
+      ensureDepositsUpToCurrent();
+      const lastMonth = appState.deposits[appState.deposits.length - 1].month;
+      const next = nextMonthKey(lastMonth);
+      appState.deposits.push({ month: next, elec: 0, water: 0 });
+      saveState();
+      renderDeposits();
+      showToast(`Přidán měsíc ${formatMonthTitleCZ(next)}`);
     }
 
     /**
@@ -1255,14 +1498,15 @@
       let type = chartMetric === 'finance' ? 'bar' : chartStyle;
 
       if (chartMetric === 'finance') {
-        // Režim: Náklady vs. Záloha (Kč)
+        // Režim: Skutečné náklady vs. Zaplacené zálohy (Kč po měsících)
+        const depositByMonth = new Map(appState.deposits.map(d => [d.month, chartMeter === 'electricity' ? (Number(d.elec) || 0) : (Number(d.water) || 0)]));
         const costs = slice.map(r => Math.round(r.cost));
-        const deposits = slice.map(r => Math.round(r.deposit));
+        const deposits = slice.map(r => Math.round(depositByMonth.get(r.date.slice(0, 7)) || 0));
         const sumCost = costs.reduce((a, b) => a + b, 0);
         const sumDep = deposits.reduce((a, b) => a + b, 0);
         const sumBal = sumDep - sumCost;
 
-        lbl1.textContent = 'Náklady / Zálohy';
+        lbl1.textContent = 'Náklady / Zaplaceno';
         val1.textContent = `${currencyFormatter.format(sumCost)} / ${currencyFormatter.format(sumDep)}`;
         lbl2.textContent = sumBal >= 0 ? 'Přeplatek v grafu' : 'Nedoplatek v grafu';
         val2.textContent = `${sumBal >= 0 ? '+' : '-'}${currencyFormatter.format(Math.abs(sumBal))}`;
@@ -1279,7 +1523,7 @@
           },
           {
             type: 'line',
-            label: 'Poměrná záloha (Kč)',
+            label: 'Zaplacená záloha (Kč)',
             data: deposits,
             borderColor: '#34C759',
             backgroundColor: 'rgba(52, 199, 89, 0.15)',
@@ -1828,6 +2072,10 @@
           if (parsed.settings) {
             appState.settings = { ...appState.settings, ...parsed.settings };
           }
+          if (Array.isArray(parsed.deposits)) {
+            appState.deposits = parsed.deposits;
+          }
+          ensureDepositsUpToCurrent();
           saveState();
           renderSettings();
           applyTheme();
@@ -1881,10 +2129,12 @@
       if (actionType === 'clear') {
         openModal(
           'Vymazat všechna data?',
-          'Trvale odstraní všechny uložené odečty elektřiny i vody. Tuto akci nelze vrátit zpět.',
+          'Trvale odstraní všechny uložené odečty i zaplacené zálohy. Tuto akci nelze vrátit zpět.',
           'Vymazat vše',
           () => {
             appState.readings = [];
+            appState.deposits = [];
+            ensureDepositsUpToCurrent();
             saveState();
             showToast('Všechna data byla vymazána');
             switchTab('overview');
@@ -1893,10 +2143,12 @@
       } else if (actionType === 'demo') {
         openModal(
           'Nahrát ukázková data?',
-          'Současné záznamy budou nahrazeny ukázkovými odečty za posledních 5 měsíců.',
+          'Současné záznamy budou nahrazeny ukázkovými odečty a zálohami od července 2026.',
           'Nahrát',
           () => {
             appState.readings = getSampleReadings();
+            appState.deposits = getSampleDeposits();
+            ensureDepositsUpToCurrent();
             saveState();
             showToast('Ukázková data byla nahrána');
             switchTab('overview');
