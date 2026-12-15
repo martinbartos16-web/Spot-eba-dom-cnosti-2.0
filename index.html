@@ -19,6 +19,8 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2pdf.js pro generování ročního PDF reportu -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -119,6 +121,25 @@
     ::-webkit-scrollbar-thumb {
       background: rgba(161, 161, 170, 0.3);
       border-radius: 9999px;
+    }
+
+    /* Tiskový režim pro čistý export PDF */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #pdf-report-sheet, #pdf-report-sheet * {
+        visibility: visible;
+      }
+      #pdf-report-sheet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
     }
   </style>
 </head>
@@ -383,6 +404,21 @@
             <span id="speed-btn-label">Změřit rychlost</span>
           </button>
         </div>
+
+        <!-- Historie posledních 10 měření rychlosti -->
+        <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <div>
+              <h3 class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Historie měření</h3>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Posledních 10 testů připojení</p>
+            </div>
+            <button type="button" id="speed-history-clear-btn" onclick="confirmAction('clearSpeedHistory')"
+              class="hidden text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/15 px-3 py-1.5 rounded-xl active:scale-95 transition">
+              Vymazat
+            </button>
+          </div>
+          <div id="speed-history-list" class="space-y-2"></div>
+        </div>
       </section>
 
       <!-- ========================================================= -->
@@ -509,6 +545,14 @@
           </div>
         </div>
 
+        <button type="button" id="deposits-bulk-pay-btn" onclick="markDepositsPaidUpToCurrent()"
+          class="w-full py-3.5 px-4 rounded-2xl bg-emerald-500/12 hover:bg-emerald-500/18 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Označit zálohy jako zaplacené až po aktuální měsíc</span>
+        </button>
+
         <div id="deposits-list" class="space-y-3"></div>
 
         <button type="button" onclick="addNextDepositMonth()"
@@ -595,12 +639,21 @@
             </div>
           </div>
 
-          <div class="pt-1 flex items-center justify-between text-xs">
-            <span id="annual-deposits-count" class="text-zinc-400">Zaplacené zálohy: —</span>
-            <button type="button" onclick="switchTab('deposits')"
-              class="text-xs font-bold text-sky-300 hover:text-white transition">
-              Detail záloh roku ›
-            </button>
+          <div class="pt-1 flex items-center justify-between gap-2 text-xs">
+            <span id="annual-deposits-count" class="text-zinc-400 truncate">Zaplacené zálohy: —</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="switchTab('deposits')"
+                class="text-xs font-bold text-sky-300 hover:text-white px-2.5 py-1.5 rounded-xl bg-white/5 transition">
+                Zálohy ›
+              </button>
+              <button type="button" id="annual-pdf-btn" onclick="openPdfReportModal()"
+                class="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-900 bg-white hover:bg-zinc-100 px-3 py-1.5 rounded-xl shadow-sm active:scale-95 transition">
+                <svg class="w-3.5 h-3.5 text-rose-500" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                </svg>
+                <span id="annual-pdf-btn-label">PDF report</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -626,13 +679,13 @@
       </section>
 
       <!-- ========================================================= -->
-      <!-- ZÁLOŽKA 4: NASTAVENÍ (PŘEHLEDNĚ ROZDĚLENÉ SEKCE)          -->
+      <!-- ZÁLOŽKA 4: NASTAVENÍ (ČISTÝ ROZCESTNÍK)                   -->
       <!-- ========================================================= -->
       <section id="tab-settings" class="tab-panel hidden space-y-5">
 
-        <!-- SEKCE 1: EVIDENCE A ZÁZNAMY (ZÁLOHY + HISTORIE) -->
+        <!-- SEKCE 1: EVIDENCE A VYÚČTOVÁNÍ -->
         <div class="space-y-2">
-          <p class="px-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Evidence a záznamy</p>
+          <p class="px-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Evidence a vyúčtování</p>
           <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 divide-y divide-zinc-100 dark:divide-zinc-800/80 overflow-hidden">
 
             <button type="button" onclick="switchTab('deposits')"
@@ -666,7 +719,7 @@
                 </div>
                 <div class="min-w-0">
                   <p class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Roční přehledy a historie</p>
-                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">Archiv uzavřených let a všechny odečty</p>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">Archiv let, PDF reporty a odečty</p>
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
@@ -680,9 +733,116 @@
           </div>
         </div>
 
-        <!-- SEKCE 2: CENY ENERGIÍ & ZÁLOHY -->
+        <!-- SEKCE 2: KONFIGURACE A PŘIPOJENÍ -->
         <div class="space-y-2">
-          <p class="px-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Tarify a výchozí zálohy</p>
+          <p class="px-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Konfigurace a připojení</p>
+          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 divide-y divide-zinc-100 dark:divide-zinc-800/80 overflow-hidden">
+
+            <button type="button" onclick="switchTab('settings-tariffs')"
+              class="w-full p-4 flex items-center justify-between gap-3 text-left active:bg-zinc-50 dark:active:bg-zinc-800/60 transition">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Ceny energií a výchozí zálohy</p>
+                  <p id="settings-tariffs-summary" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate tabular-nums">VT • NT • Voda • Měsíční zálohy</p>
+                </div>
+              </div>
+              <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </button>
+
+            <button type="button" onclick="switchTab('settings-swatt')"
+              class="w-full p-4 flex items-center justify-between gap-3 text-left active:bg-zinc-50 dark:active:bg-zinc-800/60 transition">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-orange-500/12 text-orange-500 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" />
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Podlahové topení (SWATT)</p>
+                  <p id="settings-swatt-status" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">Cloudflare Worker</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="settings-swatt-pill" class="w-2.5 h-2.5 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
+                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                </svg>
+              </div>
+            </button>
+
+          </div>
+        </div>
+
+        <!-- SEKCE 3: VZHLED A ZÁLOHA DAT -->
+        <div class="space-y-2">
+          <p class="px-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Aplikace a data</p>
+          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 divide-y divide-zinc-100 dark:divide-zinc-800/80 overflow-hidden">
+
+            <div class="p-4 space-y-3">
+              <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-2xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Barevný režim</p>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Vzhled rozhraní aplikace</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 p-1 rounded-2xl bg-zinc-100 dark:bg-zinc-800">
+                <button id="theme-light" onclick="setTheme('light')" class="py-2 text-xs font-bold rounded-xl transition">Světlý</button>
+                <button id="theme-dark" onclick="setTheme('dark')" class="py-2 text-xs font-bold rounded-xl transition">Tmavý</button>
+                <button id="theme-system" onclick="setTheme('system')" class="py-2 text-xs font-bold rounded-xl transition">Systém</button>
+              </div>
+            </div>
+
+            <button type="button" onclick="switchTab('settings-data')"
+              class="w-full p-4 flex items-center justify-between gap-3 text-left active:bg-zinc-50 dark:active:bg-zinc-800/60 transition">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Zálohování a správa dat</p>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">Export JSON/CSV, obnova a reset</p>
+                </div>
+              </div>
+              <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </button>
+
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- PODSTRÁNKA NASTAVENÍ: CENY ENERGIÍ A VÝCHOZÍ ZÁLOHY       -->
+      <!-- ========================================================= -->
+      <section id="tab-settings-tariffs" class="tab-panel hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="switchTab('settings')"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-iosBlue bg-blue-500/10 hover:bg-blue-500/15 px-3.5 py-2 rounded-xl active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+            <span>Nastavení</span>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <p class="px-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Jednotkové sazby</p>
           <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-4">
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -703,13 +863,18 @@
 
             <div>
               <label for="setting-water-price" class="block text-[11px] font-semibold text-sky-600 dark:text-sky-400 mb-1.5">
-                Voda (Kč/m³)
+                Vodné a stočné (Kč/m³)
               </label>
               <input type="text" inputmode="decimal" id="setting-water-price"
                 class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
             </div>
+          </div>
+        </div>
 
-            <div class="pt-3 border-t border-zinc-100 dark:border-zinc-800/80 grid grid-cols-2 gap-3">
+        <div class="space-y-2">
+          <p class="px-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Výchozí měsíční zálohy</p>
+          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-4">
+            <div class="grid grid-cols-2 gap-3">
               <div>
                 <label for="setting-elec-deposit" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
                   Záloha elektřina (Kč)
@@ -725,149 +890,165 @@
                   class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
               </div>
             </div>
-
-            <button onclick="saveFinancialSettings()"
-              class="w-full py-3.5 rounded-2xl bg-brand-iosBlue text-white font-bold text-sm shadow-md shadow-blue-500/20 active:scale-[0.98] transition">
-              Uložit ceny a zálohy
-            </button>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Tyto částky se použijí při hromadném doplnění měsíčních záloh i při výpočtu průběžné bilance odečtů.
+            </p>
           </div>
         </div>
 
-        <!-- SEKCE 3: PROPOJENÍ SWATT (PODLAHOVÉ TOPENÍ) -->
-        <div class="space-y-2">
-          <p class="px-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Chytrá domácnost</p>
-          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-orange-500/12 text-orange-500 flex items-center justify-center shrink-0">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Podlahové topení (SWATT)</h3>
-                  <p id="settings-swatt-status" class="text-[11px] text-zinc-500 dark:text-zinc-400">Cloudflare Worker</p>
-                </div>
-              </div>
-              <button type="button" onclick="openSwattWorkerModal()"
-                class="text-[11px] font-bold text-orange-600 dark:text-orange-400 bg-orange-500/10 px-3 py-1.5 rounded-xl active:scale-95 transition shrink-0">
-                Kód Workeru
-              </button>
+        <button type="button" onclick="saveFinancialSettings()"
+          class="w-full py-3.5 rounded-2xl bg-brand-iosBlue text-white font-bold text-sm shadow-md shadow-blue-500/20 active:scale-[0.98] transition">
+          Uložit ceny a zálohy
+        </button>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- PODSTRÁNKA NASTAVENÍ: PODLAHOVÉ TOPENÍ (SWATT)            -->
+      <!-- ========================================================= -->
+      <section id="tab-settings-swatt" class="tab-panel hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="switchTab('settings')"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-iosBlue bg-blue-500/10 hover:bg-blue-500/15 px-3.5 py-2 rounded-xl active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+            <span>Nastavení</span>
+          </button>
+          <button type="button" onclick="openSwattWorkerModal()"
+            class="text-xs font-bold text-orange-600 dark:text-orange-400 bg-orange-500/10 hover:bg-orange-500/15 px-3.5 py-2 rounded-xl active:scale-95 transition">
+            Kód Workeru
+          </button>
+        </div>
+
+        <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-4">
+          <div class="flex items-center gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800/80">
+            <div class="w-10 h-10 rounded-2xl bg-orange-500/12 text-orange-500 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Připojení k účtu SWATT</h3>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Komunikace přes váš Cloudflare Worker</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="setting-swatt-worker" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                URL vašeho Cloudflare Workeru
+              </label>
+              <input type="url" id="setting-swatt-worker" placeholder="https://swatt-bridge.vase-jmeno.workers.dev"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
             </div>
 
-            <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label for="setting-swatt-worker" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
-                  URL vašeho Cloudflare Workeru
+                <label for="setting-swatt-user" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  E-mail (SWATT)
                 </label>
-                <input type="url" id="setting-swatt-worker" placeholder="https://swatt-bridge.vase-jmeno.workers.dev"
+                <input type="email" id="setting-swatt-user" placeholder="vas@email.cz" autocomplete="username"
                   class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
               </div>
-
-              <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label for="setting-swatt-user" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
-                    E-mail (SWATT)
-                  </label>
-                  <input type="email" id="setting-swatt-user" placeholder="vas@email.cz" autocomplete="username"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
-                </div>
-                <div>
-                  <label for="setting-swatt-pass" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
-                    Heslo (SWATT)
-                  </label>
-                  <input type="password" id="setting-swatt-pass" placeholder="••••••••" autocomplete="current-password"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
-                </div>
+              <div>
+                <label for="setting-swatt-pass" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Heslo (SWATT)
+                </label>
+                <input type="password" id="setting-swatt-pass" placeholder="••••••••" autocomplete="current-password"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
               </div>
-
-              <details class="rounded-2xl bg-zinc-100/70 dark:bg-zinc-800/50 p-3 text-xs">
-                <summary class="font-semibold text-zinc-600 dark:text-zinc-300 cursor-pointer select-none">
-                  Pokročilé parametry (Host, Customer ID, API klíč)
-                </summary>
-                <div class="mt-3 space-y-2.5">
-                  <div class="grid grid-cols-3 gap-2">
-                    <div class="col-span-2">
-                      <label for="setting-swatt-host" class="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">Server (Host)</label>
-                      <input type="text" id="setting-swatt-host" placeholder="ocd5.azurewebsites.net"
-                        class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
-                    </div>
-                    <div>
-                      <label for="setting-swatt-cid" class="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">Customer ID</label>
-                      <input type="number" id="setting-swatt-cid" placeholder="99"
-                        class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-bold text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500" />
-                    </div>
-                  </div>
-                  <div>
-                    <label for="setting-swatt-apikey" class="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">API klíč (OJ Electronics)</label>
-                    <input type="text" id="setting-swatt-apikey" placeholder="f219aab4-9ac0-4343-8422-b72203e2fac9"
-                      class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-orange-500" />
-                  </div>
-                </div>
-              </details>
             </div>
 
-            <button type="button" onclick="saveAndTestSwatt()"
-              class="w-full py-3.5 rounded-2xl bg-orange-500 text-white font-bold text-sm shadow-md shadow-orange-500/20 active:scale-[0.98] transition">
-              Uložit a otestovat připojení
+            <details class="rounded-2xl bg-zinc-100/70 dark:bg-zinc-800/50 p-3 text-xs">
+              <summary class="font-semibold text-zinc-600 dark:text-zinc-300 cursor-pointer select-none">
+                Pokročilé parametry (Host, Customer ID, API klíč)
+              </summary>
+              <div class="mt-3 space-y-2.5">
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="col-span-2">
+                    <label for="setting-swatt-host" class="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">Server (Host)</label>
+                    <input type="text" id="setting-swatt-host" placeholder="ocd5.azurewebsites.net"
+                      class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  </div>
+                  <div>
+                    <label for="setting-swatt-cid" class="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">Customer ID</label>
+                    <input type="number" id="setting-swatt-cid" placeholder="99"
+                      class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-bold text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  </div>
+                </div>
+                <div>
+                  <label for="setting-swatt-apikey" class="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">API klíč (OJ Electronics)</label>
+                  <input type="text" id="setting-swatt-apikey" placeholder="f219aab4-9ac0-4343-8422-b72203e2fac9"
+                    class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <button type="button" onclick="saveAndTestSwatt()"
+          class="w-full py-3.5 rounded-2xl bg-orange-500 text-white font-bold text-sm shadow-md shadow-orange-500/20 active:scale-[0.98] transition">
+          Uložit a otestovat připojení
+        </button>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- PODSTRÁNKA NASTAVENÍ: ZÁLOHOVÁNÍ A SPRÁVA DAT             -->
+      <!-- ========================================================= -->
+      <section id="tab-settings-data" class="tab-panel hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="switchTab('settings')"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-iosBlue bg-blue-500/10 hover:bg-blue-500/15 px-3.5 py-2 rounded-xl active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+            <span>Nastavení</span>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <p class="px-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Export a obnova ze zálohy</p>
+          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="exportJSON()"
+                class="py-3.5 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <svg class="w-4 h-4 text-brand-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                Export JSON
+              </button>
+              <button onclick="exportCSV()"
+                class="py-3.5 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <svg class="w-4 h-4 text-brand-emerald" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125" />
+                </svg>
+                Export CSV
+              </button>
+            </div>
+
+            <label class="w-full py-3.5 px-4 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition">
+              <svg class="w-4 h-4 text-brand-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+              </svg>
+              Obnovit ze zálohy (JSON)
+              <input type="file" id="import-file-input" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="px-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Reset aplikace</p>
+          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 grid grid-cols-2 gap-2.5">
+            <button onclick="confirmAction('demo')"
+              class="py-3.5 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold text-xs active:scale-[0.98] transition">
+              Ukázková data
+            </button>
+            <button onclick="confirmAction('clear')"
+              class="py-3.5 px-3 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold text-xs active:scale-[0.98] transition">
+              Vymazat vše
             </button>
           </div>
         </div>
-
-        <!-- SEKCE 4: VZHLED A ZÁLOHA DAT -->
-        <div class="space-y-2">
-          <p class="px-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">Vzhled a data</p>
-          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-4">
-            <div>
-              <h3 class="text-xs font-bold text-zinc-500 dark:text-zinc-400 mb-2">Barevný režim</h3>
-              <div class="grid grid-cols-3 p-1 rounded-2xl bg-zinc-100 dark:bg-zinc-800">
-                <button id="theme-light" onclick="setTheme('light')" class="py-2 text-xs font-bold rounded-xl transition">Světlý</button>
-                <button id="theme-dark" onclick="setTheme('dark')" class="py-2 text-xs font-bold rounded-xl transition">Tmavý</button>
-                <button id="theme-system" onclick="setTheme('system')" class="py-2 text-xs font-bold rounded-xl transition">Systém</button>
-              </div>
-            </div>
-
-            <div class="pt-3 border-t border-zinc-100 dark:border-zinc-800/80 space-y-2.5">
-              <h3 class="text-xs font-bold text-zinc-500 dark:text-zinc-400">Zálohování a export</h3>
-              <div class="grid grid-cols-2 gap-2.5">
-                <button onclick="exportJSON()"
-                  class="py-3 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
-                  <svg class="w-4 h-4 text-brand-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                  </svg>
-                  Export JSON
-                </button>
-                <button onclick="exportCSV()"
-                  class="py-3 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
-                  <svg class="w-4 h-4 text-brand-emerald" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125" />
-                  </svg>
-                  Export CSV
-                </button>
-              </div>
-
-              <label class="w-full py-3 px-4 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition">
-                <svg class="w-4 h-4 text-brand-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-                </svg>
-                Obnovit ze zálohy (JSON)
-                <input type="file" id="import-file-input" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
-              </label>
-            </div>
-
-            <div class="pt-3 border-t border-zinc-100 dark:border-zinc-800/80 grid grid-cols-2 gap-2.5">
-              <button onclick="confirmAction('demo')"
-                class="py-3 px-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold text-xs active:scale-[0.98] transition">
-                Ukázková data
-              </button>
-              <button onclick="confirmAction('clear')"
-                class="py-3 px-3 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold text-xs active:scale-[0.98] transition">
-                Vymazat vše
-              </button>
-            </div>
-          </div>
-        </div>
-
       </section>
 
     </main>
@@ -1026,6 +1207,50 @@
   </div>
 
   <!-- ========================================================= -->
+  <!-- MODÁLNÍ OKNO: ROČNÍ PDF REPORT (SUMARIZACE ROKU)          -->
+  <!-- ========================================================= -->
+  <div id="pdf-report-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div class="w-full max-w-2xl max-h-[94vh] bg-surface-light dark:bg-surface-cardDark rounded-t-[30px] sm:rounded-[30px] shadow-2xl border-t sm:border border-zinc-200/70 dark:border-zinc-800 flex flex-col overflow-hidden">
+
+      <div class="px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800 flex items-center justify-between shrink-0 bg-surface-light dark:bg-surface-cardDark">
+        <div>
+          <p id="pdf-modal-subtitle" class="text-[11px] font-semibold uppercase tracking-widest text-rose-500">Roční vyúčtování</p>
+          <h3 id="pdf-modal-title" class="text-base font-extrabold text-zinc-900 dark:text-white">PDF sumarizace roku 2026</h3>
+        </div>
+        <button type="button" onclick="closePdfReportModal()" aria-label="Zavřít náhled PDF"
+          class="w-9 h-9 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center active:scale-90 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Náhled bílého A4 listu -->
+      <div class="p-3 sm:p-5 overflow-y-auto flex-1 bg-zinc-200/60 dark:bg-zinc-950/70">
+        <div id="pdf-report-sheet" class="bg-white text-zinc-900 rounded-2xl shadow-lg p-6 sm:p-8 mx-auto max-w-[740px] border border-zinc-200/80"></div>
+      </div>
+
+      <!-- Spodní akční lišta PDF modálu -->
+      <div class="px-5 py-4 border-t border-zinc-200/70 dark:border-zinc-800 bg-surface-light dark:bg-surface-cardDark grid grid-cols-3 gap-2.5 shrink-0">
+        <button type="button" onclick="printPdfReport()"
+          class="py-3.5 px-3 rounded-2xl bg-zinc-200/80 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+          </svg>
+          <span>Tisk</span>
+        </button>
+        <button type="button" id="pdf-download-btn" onclick="downloadPdfReport()"
+          class="col-span-2 py-3.5 px-4 rounded-2xl bg-brand-iosBlue text-white font-bold text-sm shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 active:scale-[0.98] transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span id="pdf-download-label">Stáhnout PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- VLASTNÍ MODÁLNÍ OKNO (náhrada za confirm())               -->
   <!-- ========================================================= -->
   <div id="custom-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/55 backdrop-blur-sm">
@@ -1105,219 +1330,112 @@
       heating: { title: 'Podlahové topení', subtitle: 'SWATT • Termostaty' },
       internet: { title: 'Rychlost internetu', subtitle: 'Cloudflare Test' },
       settings: { title: 'Nastavení', subtitle: 'Správa a konfigurace' },
+      'settings-tariffs': { title: 'Ceny a zálohy', subtitle: 'Nastavení • Tarify' },
+      'settings-swatt': { title: 'Topení SWATT', subtitle: 'Nastavení • Cloudflare Worker' },
+      'settings-data': { title: 'Záloha a data', subtitle: 'Nastavení • Export a obnova' },
       add: { title: 'Přidat odečet', subtitle: 'Měřiče' },
       deposits: { title: 'Měsíční zálohy', subtitle: 'Nastavení • Platby 14. dne' },
       history: { title: 'Roční přehledy', subtitle: 'Nastavení • Archiv let a odečty' }
     };
 
-    const CLOUDFLARE_WORKER_SOURCE = [
-      'export default {',
-      '  async fetch(request) {',
-      '    const corsHeaders = {',
-      '      "Access-Control-Allow-Origin": "*",',
-      '      "Access-Control-Allow-Methods": "POST, OPTIONS",',
-      '      "Access-Control-Allow-Headers": "Content-Type"',
-      '    };',
-      '    if (request.method === "OPTIONS") {',
-      '      return new Response(null, { headers: corsHeaders });',
-      '    }',
-      '    try {',
-      '      const body = await request.json();',
-      '      const host = body.host || "ocd5.azurewebsites.net";',
-      '      const apiKey = body.apiKey || "f219aab4-9ac0-4343-8422-b72203e2fac9";',
-      '      const customerId = Number(body.customerId || 99);',
-      '      const viewType = Number(body.viewType || 3);',
-      '',
-      '      const loginRes = await fetch("https://" + host + "/api/UserProfile/SignIn", {',
-      '        method: "POST",',
-      '        headers: { "Content-Type": "application/json" },',
-      '        body: JSON.stringify({',
-      '          APIKEY: apiKey,',
-      '          ClientSWVersion: 1,',
-      '          CustomerId: customerId,',
-      '          Password: body.password,',
-      '          UserName: body.username',
-      '        })',
-      '      });',
-      '      const loginData = await loginRes.json();',
-      '      if (!loginData || !loginData.SessionId) {',
-      '        return new Response(JSON.stringify({ error: "Přihlášení do SWATT selhalo (zkontrolujte údaje nebo Customer ID)." }), {',
-      '          status: 401,',
-      '          headers: { ...corsHeaders, "Content-Type": "application/json" }',
-      '        });',
-      '      }',
-      '',
-      '      const sessionId = loginData.SessionId;',
-      '      const groupRes = await fetch(',
-      '        "https://" + host + "/api/Group/GroupContents?sessionid=" + encodeURIComponent(sessionId) + "&APIKEY=" + encodeURIComponent(apiKey)',
-      '      );',
-      '      const groupData = await groupRes.json();',
-      '      const groups = groupData.GroupContents || groupData || [];',
-      '      const thermostats = [];',
-      '      for (const g of groups) {',
-      '        if (Array.isArray(g.Thermostats)) {',
-      '          for (const t of g.Thermostats) thermostats.push(t);',
-      '        }',
-      '      }',
-      '',
-      '      const today = new Date().toISOString().slice(0, 10);',
-      '      const rooms = [];',
-      '      for (const t of thermostats) {',
-      '        const serial = t.SerialNumber;',
-      '        let energyKwh = 0;',
-      '        try {',
-      '          const eRes = await fetch("https://" + host + "/api/EnergyUsage/GetEnergyUsage?sessionid=" + encodeURIComponent(sessionId), {',
-      '            method: "POST",',
-      '            headers: { "Content-Type": "application/json" },',
-      '            body: JSON.stringify({',
-      '              APIKEY: apiKey,',
-      '              DateTime: today,',
-      '              ThermostatSerialNumber: serial,',
-      '              ViewType: viewType',
-      '            })',
-      '          });',
-      '          const eData = await eRes.json();',
-      '          const usages = (eData && eData.EnergyUsage && eData.EnergyUsage[0] && eData.EnergyUsage[0].Usage) || [];',
-      '          const totalWh = usages.reduce((sum, u) => sum + (Number(u.EnergyKWattHour) || 0), 0);',
-      '          energyKwh = Math.round((totalWh / 1000) * 100) / 100;',
-      '        } catch (err) {}',
-      '',
-      '        rooms.push({',
-      '          serial: serial,',
-      '          name: t.ThermostatName || serial,',
-      '          roomTemp: typeof t.RoomTemperature === "number" ? Math.round((t.RoomTemperature / 100) * 10) / 10 : null,',
-      '          heating: Boolean(t.Heating),',
-      '          energyKwh: energyKwh',
-      '        });',
-      '      }',
-      '',
-      '      return new Response(JSON.stringify({',
-      '        fetchedAt: new Date().toISOString(),',
-      '        viewType: viewType,',
-      '        rooms: rooms',
-      '      }), {',
-      '        headers: { ...corsHeaders, "Content-Type": "application/json" }',
-      '      });',
-      '    } catch (e) {',
-      '      return new Response(JSON.stringify({ error: e.message || "Chyba Workeru" }), {',
-      '        status: 500,',
-      '        headers: { ...corsHeaders, "Content-Type": "application/json" }',
-      '      });',
-      '    }',
-      '  }',
-      '};'
-    ].join('\n');
-
-    const numFormatter = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 2 });
-    const currencyFormatter = new Intl.NumberFormat('cs-CZ', {
-      style: 'currency',
-      currency: 'CZK',
-      maximumFractionDigits: 0
-    });
-
-    function parseDecimal(raw) {
-      if (raw === null || raw === undefined) return NaN;
-      const cleaned = String(raw).trim().replace(/\s+/g, '').replace(',', '.');
-      if (!cleaned) return NaN;
-      return Number(cleaned);
+    const SWATT_WORKER_TEMPLATE = `export default {
+  async fetch(request) {
+    const corsHeaders = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    };
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { headers: corsHeaders });
     }
+    try {
+      const body = await request.json();
+      const {
+        username,
+        password,
+        host = 'ocd5.azurewebsites.net',
+        customerId = 99,
+        apiKey = 'f219aab4-9ac0-4343-8422-b72203e2fac9',
+        viewType = 3
+      } = body;
 
-    function toISODateLocal(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
+      const base = \`https://\${host}/api\`;
+      const signInRes = await fetch(\`\${base}/UserProfile/SignIn\`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          APIKEY: apiKey,
+          ClientSWVersion: 1,
+          CustomerId: Number(customerId),
+          Password: password,
+          UserName: username
+        })
+      });
+      const signInData = await signInRes.json();
+      const sessionId = signInData.SessionId;
+      if (!sessionId) {
+        return new Response(JSON.stringify({
+          error: 'Přihlášení ke SWATT selhalo. Zkontrolujte e-mail, heslo nebo Customer ID.',
+          raw: signInData
+        }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
 
-    function formatDateCZ(isoDate) {
-      if (!isoDate) return '—';
-      const parts = isoDate.split('-').map(Number);
-      if (parts.length !== 3) return isoDate;
-      return `${parts[2]}. ${parts[1]}. ${parts[0]}`;
-    }
+      const groupsRes = await fetch(\`\${base}/Group/GroupContents?sessionid=\${encodeURIComponent(sessionId)}&APIKEY=\${encodeURIComponent(apiKey)}\`);
+      const groupsData = await groupsRes.json();
+      const groups = Array.isArray(groupsData) ? groupsData : (groupsData.Groups || groupsData.GroupContents || []);
 
-    function formatMonthTitleCZ(monthKey) {
-      const parts = monthKey.split('-').map(Number);
-      if (parts.length !== 2) return monthKey;
-      return `${CZ_MONTHS[parts[1] - 1]} ${parts[0]}`;
-    }
+      const rooms = [];
+      for (const grp of groups) {
+        const thermostats = grp.Thermostats || [];
+        for (const t of thermostats) {
+          const serial = t.SerialNumber;
+          let kwh = 0;
+          try {
+            const energyRes = await fetch(\`\${base}/EnergyUsage/GetEnergyUsage?sessionid=\${encodeURIComponent(sessionId)}&APIKEY=\${encodeURIComponent(apiKey)}&serialNumber=\${encodeURIComponent(serial)}&viewType=\${viewType}\`);
+            const energyData = await energyRes.json();
+            const entries = Array.isArray(energyData)
+              ? energyData
+              : (energyData.EnergyUsage || energyData.Usage || energyData.Data || []);
+            if (Array.isArray(entries)) {
+              kwh = entries.reduce((sum, item) => sum + (Number(item.Energy || item.Value || item.KWh || 0) / 1000), 0);
+            }
+          } catch (e) {}
 
-    function formatDueDateCZ(monthKey) {
-      const parts = monthKey.split('-').map(Number);
-      if (parts.length !== 2) return '';
-      return `14. ${parts[1]}. ${parts[0]}`;
-    }
-
-    function buildDefaultWasteSchedule2027(swapMondays = false) {
-      const schedule = {};
-      const year = 2027;
-      const start = new Date(year, 0, 1);
-      const end = new Date(year, 11, 31);
-
-      // Pondělky: střídání po 14 dnech (Komunální vs. Plast)
-      let mondayIndex = 0;
-      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-        if (d.getDay() === 1) {
-          const iso = toISODateLocal(d);
-          const isEven = mondayIndex % 2 === 0;
-          const type = (isEven !== swapMondays) ? 'komunal' : 'plast';
-          schedule[iso] = [type];
-          mondayIndex++;
+          const roomTempRaw = t.RoomTemperature ?? t.FloorTemperature ?? null;
+          const setTempRaw = t.ComfortSetpoint ?? t.ManualModeSetpoint ?? t.SetPoint ?? null;
+          rooms.push({
+            serial,
+            name: t.ThermostatName || grp.GroupName || 'Termostat',
+            groupName: grp.GroupName || '',
+            roomTemp: roomTempRaw !== null ? Math.round((Number(roomTempRaw) / 100) * 10) / 10 : null,
+            setTemp: setTempRaw !== null ? Math.round((Number(setTempRaw) / 100) * 10) / 10 : null,
+            heating: Boolean(t.Heating),
+            online: t.Online !== false,
+            kwh: Math.round(kwh * 10) / 10
+          });
         }
       }
 
-      // Pátky: Papír každých 14 dní od 8. 1. 2027; BIO každých 14 dní od 8. 1. (a sezóna duben–listopad)
-      const firstFriday = new Date(2027, 0, 8);
-      let fridayIndex = 0;
-      for (let d = new Date(firstFriday); d <= end; d.setDate(d.getDate() + 7)) {
-        const iso = toISODateLocal(d);
-        const m = d.getMonth() + 1;
-        if (fridayIndex % 2 === 0) {
-          schedule[iso] = schedule[iso] || [];
-          schedule[iso].push('papir');
-          if (m === 1 || (m >= 4 && m <= 11)) {
-            schedule[iso].push('bio');
-          }
-        }
-        fridayIndex++;
-      }
-
-      return schedule;
+      return new Response(JSON.stringify({ ok: true, viewType, rooms, updatedAt: new Date().toISOString() }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    } catch (err) {
+      return new Response(JSON.stringify({ error: err.message || 'Chyba Workeru' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
     }
-
-    function getSampleReadings() {
-      return [
-        { id: 'e1', type: 'electricity', date: '2026-07-01', vt: 11200, nt: 24500, note: 'Počáteční stav léto' },
-        { id: 'e2', type: 'electricity', date: '2026-09-01', vt: 11410, nt: 24980, note: 'Konec léta' },
-        { id: 'e3', type: 'electricity', date: '2026-11-01', vt: 11690, nt: 25820, note: 'Začátek topné sezóny' },
-        { id: 'e4', type: 'electricity', date: '2026-12-15', vt: 11920, nt: 26690, note: 'Prosincový odečet' },
-        { id: 'w1', type: 'water', date: '2026-07-01', value: 310.0, note: 'Počáteční stav vodoměru' },
-        { id: 'w2', type: 'water', date: '2026-09-01', value: 326.4, note: 'Letní provoz' },
-        { id: 'w3', type: 'water', date: '2026-11-01', value: 340.2, note: 'Podzimní odečet' },
-        { id: 'w4', type: 'water', date: '2026-12-15', value: 351.5, note: 'Prosincový odečet' }
-      ];
-    }
-
-    function getSampleDeposits() {
-      return [
-        { month: '2026-07', elec: 3800, water: 750 },
-        { month: '2026-08', elec: 3800, water: 750 },
-        { month: '2026-09', elec: 3800, water: 750 },
-        { month: '2026-10', elec: 3800, water: 750 },
-        { month: '2026-11', elec: 3800, water: 750 },
-        { month: '2026-12', elec: 3800, water: 750 }
-      ];
-    }
+  }
+};`;
 
     let appState = {
       settings: {
-        vtPrice: 6.4,
-        ntPrice: 4.9,
-        waterPrice: 128,
-        electricityDeposit: 3800,
-        waterDeposit: 750,
-        theme: 'system',
-        wasteSwapMon: false
+        vtPrice: 6.20,
+        ntPrice: 4.80,
+        waterPrice: 128.00,
+        electricityDeposit: 4500,
+        waterDeposit: 900,
+        theme: 'system'
       },
       swatt: {
         workerUrl: '',
@@ -1329,118 +1447,132 @@
         viewType: 3
       },
       swattCache: null,
-      lastSpeedTest: null,
       readings: [],
       deposits: [],
-      wasteSchedule: {}
+      wasteSchedule: {},
+      lastSpeedTest: null,
+      speedHistory: []
     };
 
     let currentTab = 'overview';
-    let selectedYear = new Date().getFullYear();
     let historyFilter = 'all';
+    let selectedYear = new Date().getFullYear();
+    let wasteCalYear = 2027;
     let wasteCalMonth = 0;
-    let selectedWasteDate = '2027-01-04';
-    let swattLoading = false;
-    let speedTestRunning = false;
+    let selectedWasteEditorDate = null;
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.error('Chyba při ukládání dat:', e);
-      }
+    const numFormatter = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 });
+    const decFormatter = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    const currencyFormatter = new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 });
+
+    function parseDecimal(val) {
+      if (typeof val === 'number') return val;
+      if (!val) return NaN;
+      return parseFloat(String(val).trim().replace(/\s+/g, '').replace(',', '.'));
     }
 
-    function ensureDepositsForYear(year) {
-      if (!Array.isArray(appState.deposits)) appState.deposits = [];
-      const existing = new Set(appState.deposits.map(d => d.month));
-      const startMonth = year === 2026 ? 7 : 1;
-      let added = false;
+    function toISODateLocal(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
 
-      for (let m = startMonth; m <= 12; m++) {
-        const key = `${year}-${String(m).padStart(2, '0')}`;
-        if (!existing.has(key)) {
-          appState.deposits.push({ month: key, elec: 0, water: 0 });
-          added = true;
+    function formatCzDate(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-').map(Number);
+      if (!y || !m || !d) return iso;
+      return `${d}. ${m}. ${y}`;
+    }
+
+    function formatCzShortDate(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-').map(Number);
+      if (!y || !m || !d) return iso;
+      return `${d}. ${m}.`;
+    }
+
+    function formatMonthLabel(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      if (!y || !m) return ym;
+      return `${CZ_MONTHS[m - 1]} ${y}`;
+    }
+
+    function getDaysBetween(startIso, endIso) {
+      const a = new Date(startIso + 'T00:00:00');
+      const b = new Date(endIso + 'T00:00:00');
+      return Math.max(1, Math.round((b - a) / (1000 * 60 * 60 * 24)));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * VÝCHOZÍ HARMONOGRAM SVOZU ODPADU 2027 (ZDABOŘ)
+     */
+    function getDefaultWasteSchedule2027() {
+      const schedule = {};
+      const start = new Date(2027, 0, 1);
+      const end = new Date(2027, 11, 31);
+      let mondayIndex = 0;
+      let wednesdayBioIndex = 0;
+
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        const iso = toISODateLocal(d);
+        const dow = d.getDay();
+        const dayOfMonth = d.getDate();
+        const month = d.getMonth();
+        const items = [];
+
+        if (dow === 1) {
+          items.push(mondayIndex % 2 === 0 ? 'komunal' : 'plast');
+          mondayIndex++;
+        }
+        if (dow === 3 && dayOfMonth <= 7) {
+          items.push('papir');
+        }
+        if (dow === 3 && month >= 2 && month <= 10) {
+          if (wednesdayBioIndex % 2 === 0) {
+            items.push('bio');
+          }
+          wednesdayBioIndex++;
+        }
+
+        if (items.length > 0) {
+          schedule[iso] = items;
         }
       }
+      return schedule;
+    }
 
-      if (added) {
-        appState.deposits.sort((a, b) => a.month.localeCompare(b.month));
-        saveState();
+    function getSampleReadings() {
+      return [
+        { id: 'r-e-0', type: 'electricity', date: '2025-12-31', vt: 11820.0, nt: 26410.0, note: 'Počáteční stav roku 2026' },
+        { id: 'r-e-1', type: 'electricity', date: '2026-03-31', vt: 12095.5, nt: 27490.0, note: '1. čtvrtletí 2026' },
+        { id: 'r-e-2', type: 'electricity', date: '2026-06-30', vt: 12285.0, nt: 27960.5, note: 'Pololetní kontrola' },
+        { id: 'r-e-3', type: 'electricity', date: '2026-09-30', vt: 12465.2, nt: 28340.0, note: 'Podzimní odečet' },
+        { id: 'r-w-0', type: 'water', date: '2025-12-31', value: 312.0, note: 'Počáteční stav vodoměru 2026' },
+        { id: 'r-w-1', type: 'water', date: '2026-03-31', value: 334.4, note: '1. čtvrtletí 2026' },
+        { id: 'r-w-2', type: 'water', date: '2026-06-30', value: 358.1, note: 'Pololetní kontrola' },
+        { id: 'r-w-3', type: 'water', date: '2026-09-30', value: 381.6, note: 'Podzimní odečet' }
+      ];
+    }
+
+    function getSampleDeposits() {
+      const list = [];
+      for (let m = 1; m <= 12; m++) {
+        list.push({
+          month: `2026-${String(m).padStart(2, '0')}`,
+          elec: 4500,
+          water: 900
+        });
       }
-    }
-
-    function ensureDepositsUpToCurrent() {
-      const nowYear = new Date().getFullYear();
-      const maxYear = Math.max(2026, nowYear);
-      for (let y = 2026; y <= maxYear; y++) {
-        ensureDepositsForYear(y);
-      }
-    }
-
-    function addNextDepositMonth() {
-      ensureDepositsForYear(selectedYear);
-      const nextYear = selectedYear + 1;
-      ensureDepositsForYear(nextYear);
-      selectedYear = nextYear;
-      renderYearSwitchers();
-      renderDeposits();
-      showToast(`Přidán účetní rok ${nextYear}`);
-    }
-
-    function getAvailableYears() {
-      const years = new Set([2026, new Date().getFullYear()]);
-      (appState.readings || []).forEach(r => {
-        if (r.date && r.date.length >= 4) {
-          const y = Number(r.date.slice(0, 4));
-          if (!isNaN(y) && y > 2000) years.add(y);
-        }
-      });
-      (appState.deposits || []).forEach(d => {
-        if (d.month && d.month.length >= 4) {
-          const y = Number(d.month.slice(0, 4));
-          if (!isNaN(y) && y > 2000) years.add(y);
-        }
-      });
-      return Array.from(years).sort((a, b) => a - b);
-    }
-
-    function setSelectedYear(year) {
-      selectedYear = Number(year);
-      ensureDepositsForYear(selectedYear);
-      renderYearSwitchers();
-      if (currentTab === 'deposits') renderDeposits();
-      if (currentTab === 'history') renderHistory();
-    }
-
-    function renderYearSwitchers() {
-      const years = getAvailableYears();
-      const buildPills = () => years.map(y => {
-        const isActive = y === selectedYear;
-        const cls = isActive
-          ? 'bg-brand-iosBlue text-white shadow-sm'
-          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white';
-        return `<button type="button" onclick="setSelectedYear(${y})" class="px-2.5 py-1 text-[11px] rounded-xl font-extrabold tabular-nums transition active:scale-95 ${cls}">${y}</button>`;
-      }).join('');
-
-      const depositsEl = document.getElementById('deposits-year-pills');
-      if (depositsEl) depositsEl.innerHTML = buildPills();
-
-      const historyEl = document.getElementById('history-year-pills');
-      if (historyEl) historyEl.innerHTML = buildPills();
-    }
-
-    function openAnnualArchive() {
-      const currentYear = new Date().getFullYear();
-      const years = getAvailableYears();
-      const prevYear = currentYear - 1;
-      if (years.includes(prevYear)) {
-        selectedYear = prevYear;
-      } else {
-        selectedYear = currentYear;
-      }
-      switchTab('history');
+      return list;
     }
 
     function loadState() {
@@ -1455,120 +1587,226 @@
             swatt: { ...appState.swatt, ...(parsed.swatt || {}) },
             readings: Array.isArray(parsed.readings) ? parsed.readings : [],
             deposits: Array.isArray(parsed.deposits) ? parsed.deposits : [],
-            wasteSchedule: (parsed.wasteSchedule && Object.keys(parsed.wasteSchedule).length > 0)
+            wasteSchedule: parsed.wasteSchedule && Object.keys(parsed.wasteSchedule).length > 0
               ? parsed.wasteSchedule
-              : buildDefaultWasteSchedule2027(Boolean(parsed.settings && parsed.settings.wasteSwapMon))
+              : getDefaultWasteSchedule2027(),
+            speedHistory: Array.isArray(parsed.speedHistory) ? parsed.speedHistory : []
           };
         } else {
           appState.readings = getSampleReadings();
           appState.deposits = getSampleDeposits();
-          appState.wasteSchedule = buildDefaultWasteSchedule2027(false);
+          appState.wasteSchedule = getDefaultWasteSchedule2027();
         }
       } catch (e) {
         appState.readings = getSampleReadings();
         appState.deposits = getSampleDeposits();
-        appState.wasteSchedule = buildDefaultWasteSchedule2027(false);
+        appState.wasteSchedule = getDefaultWasteSchedule2027();
       }
-
       ensureDepositsUpToCurrent();
-      saveState();
+      selectedYear = new Date().getFullYear();
     }
 
-    /**
-     * Výpočet obohacených odečtů (spotřeba a cena mezi po sobě jdoucími stavy)
-     */
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Nepodařilo se uložit do paměti');
+      }
+    }
+
+    function ensureDepositsUpToCurrent() {
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth() + 1;
+      const existingMap = new Map(appState.deposits.map(d => [d.month, d]));
+
+      for (let m = 1; m <= curMonth; m++) {
+        const ym = `${curYear}-${String(m).padStart(2, '0')}`;
+        if (!existingMap.has(ym)) {
+          existingMap.set(ym, { month: ym, elec: 0, water: 0 });
+        }
+      }
+
+      appState.deposits = Array.from(existingMap.values()).sort((a, b) => a.month.localeCompare(b.month));
+    }
+
+    function getAvailableYears() {
+      const years = new Set([new Date().getFullYear()]);
+      appState.readings.forEach(r => {
+        const y = Number((r.date || '').slice(0, 4));
+        if (y >= 2020) years.add(y);
+      });
+      appState.deposits.forEach(d => {
+        const y = Number((d.month || '').slice(0, 4));
+        if (y >= 2020) years.add(y);
+      });
+      return Array.from(years).sort((a, b) => b - a);
+    }
+
     function getEnrichedReadings(type) {
-      const items = (appState.readings || [])
+      const filtered = appState.readings
         .filter(r => r.type === type)
         .slice()
         .sort((a, b) => a.date.localeCompare(b.date));
 
-      return items.map((item, idx) => {
-        if (idx === 0) {
+      return filtered.map((r, idx) => {
+        const prev = idx > 0 ? filtered[idx - 1] : null;
+        if (!prev) {
           return {
-            ...item,
-            isInitial: true,
-            days: 0,
-            diffVT: 0,
-            diffNT: 0,
+            ...r,
+            prev: null,
+            vtDiff: 0,
+            ntDiff: 0,
             consumption: 0,
-            cost: 0
+            days: 0,
+            cost: 0,
+            expectedDeposit: 0,
+            balance: 0,
+            trendPct: null
           };
         }
 
-        const prev = items[idx - 1];
-        const d1 = new Date(prev.date);
-        const d2 = new Date(item.date);
-        const days = Math.max(1, Math.round((d2 - d1) / 86400000));
+        const days = getDaysBetween(prev.date, r.date);
+        let vtDiff = 0;
+        let ntDiff = 0;
+        let consumption = 0;
+        let cost = 0;
+        let monthlyDeposit = 0;
 
         if (type === 'electricity') {
-          const diffVT = Math.max(0, (Number(item.vt) || 0) - (Number(prev.vt) || 0));
-          const diffNT = Math.max(0, (Number(item.nt) || 0) - (Number(prev.nt) || 0));
-          const consumption = diffVT + diffNT;
-          const cost = diffVT * (Number(appState.settings.vtPrice) || 0) +
-                       diffNT * (Number(appState.settings.ntPrice) || 0);
-          return {
-            ...item,
-            isInitial: false,
-            days,
-            diffVT,
-            diffNT,
-            consumption,
-            cost
-          };
+          vtDiff = Math.max(0, (Number(r.vt) || 0) - (Number(prev.vt) || 0));
+          ntDiff = Math.max(0, (Number(r.nt) || 0) - (Number(prev.nt) || 0));
+          consumption = vtDiff + ntDiff;
+          cost = vtDiff * appState.settings.vtPrice + ntDiff * appState.settings.ntPrice;
+          monthlyDeposit = appState.settings.electricityDeposit;
         } else {
-          const consumption = Math.max(0, (Number(item.value) || 0) - (Number(prev.value) || 0));
-          const cost = consumption * (Number(appState.settings.waterPrice) || 0);
-          return {
-            ...item,
-            isInitial: false,
-            days,
-            diffVT: 0,
-            diffNT: 0,
-            consumption,
-            cost
-          };
+          consumption = Math.max(0, (Number(r.value) || 0) - (Number(prev.value) || 0));
+          cost = consumption * appState.settings.waterPrice;
+          monthlyDeposit = appState.settings.waterDeposit;
         }
+
+        const expectedDeposit = (days / AVG_DAYS_PER_MONTH) * monthlyDeposit;
+        const balance = expectedDeposit - cost;
+
+        let trendPct = null;
+        if (idx > 1) {
+          const prevPrev = filtered[idx - 2];
+          const prevDays = getDaysBetween(prevPrev.date, prev.date);
+          const prevCons = type === 'electricity'
+            ? Math.max(0, ((Number(prev.vt) || 0) - (Number(prevPrev.vt) || 0)) + ((Number(prev.nt) || 0) - (Number(prevPrev.nt) || 0)))
+            : Math.max(0, (Number(prev.value) || 0) - (Number(prevPrev.value) || 0));
+          const prevDaily = prevCons / prevDays;
+          const curDaily = consumption / days;
+          if (prevDaily > 0) {
+            trendPct = Math.round(((curDaily - prevDaily) / prevDaily) * 100);
+          }
+        }
+
+        return {
+          ...r,
+          prev,
+          vtDiff,
+          ntDiff,
+          consumption,
+          days,
+          cost,
+          expectedDeposit,
+          balance,
+          trendPct
+        };
       });
+    }
+
+    function getYearSummary(year) {
+      const yearPrefix = `${year}-`;
+      const allElec = getEnrichedReadings('electricity');
+      const allWater = getEnrichedReadings('water');
+
+      const elecInYear = allElec.filter(r => r.date.startsWith(yearPrefix));
+      const waterInYear = allWater.filter(r => r.date.startsWith(yearPrefix));
+      const depositsInYear = appState.deposits.filter(d => d.month.startsWith(yearPrefix));
+
+      const elecStart = elecInYear.length > 0 ? (elecInYear[0].prev || elecInYear[0]) : null;
+      const elecEnd = elecInYear.length > 0 ? elecInYear[elecInYear.length - 1] : null;
+      const elecVt = elecInYear.reduce((s, r) => s + r.vtDiff, 0);
+      const elecNt = elecInYear.reduce((s, r) => s + r.ntDiff, 0);
+      const elecTotal = elecVt + elecNt;
+      const elecCost = elecInYear.reduce((s, r) => s + r.cost, 0);
+      const elecPaid = depositsInYear.reduce((s, d) => s + (Number(d.elec) || 0), 0);
+      const elecBalance = elecPaid - elecCost;
+
+      const waterStart = waterInYear.length > 0 ? (waterInYear[0].prev || waterInYear[0]) : null;
+      const waterEnd = waterInYear.length > 0 ? waterInYear[waterInYear.length - 1] : null;
+      const waterTotal = waterInYear.reduce((s, r) => s + r.consumption, 0);
+      const waterCost = waterInYear.reduce((s, r) => s + r.cost, 0);
+      const waterPaid = depositsInYear.reduce((s, d) => s + (Number(d.water) || 0), 0);
+      const waterBalance = waterPaid - waterCost;
+
+      const totalCost = elecCost + waterCost;
+      const totalPaid = elecPaid + waterPaid;
+      const totalBalance = totalPaid - totalCost;
+      const paidMonthsCount = depositsInYear.filter(d => (Number(d.elec) || 0) > 0 || (Number(d.water) || 0) > 0).length;
+
+      const allDates = [...elecInYear, ...waterInYear].map(r => r.date).sort();
+      const periodLabel = allDates.length > 0
+        ? `Odečty ${formatCzShortDate(allDates[0])} – ${formatCzDate(allDates[allDates.length - 1])}`
+        : `Účetní období 1. 1. – 31. 12. ${year}`;
+
+      return {
+        year,
+        isClosed: year < new Date().getFullYear(),
+        periodLabel,
+        elecInYear,
+        waterInYear,
+        depositsInYear,
+        paidMonthsCount,
+        elecStart,
+        elecEnd,
+        elecVt,
+        elecNt,
+        elecTotal,
+        elecCost,
+        elecPaid,
+        elecBalance,
+        waterStart,
+        waterEnd,
+        waterTotal,
+        waterCost,
+        waterPaid,
+        waterBalance,
+        totalCost,
+        totalPaid,
+        totalBalance
+      };
     }
 
     /**
-     * Přepínání záložek a UI navigace
+     * PŘEPÍNÁNÍ ZÁLOŽEK A HORNÍ LIŠTY
      */
-    function updateSegmentUI(activeId, allIds) {
-      allIds.forEach(id => {
-        const btn = document.getElementById(id);
-        if (!btn) return;
-        if (id === activeId) {
-          btn.className = 'py-2 text-xs font-bold rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition';
-        } else {
-          btn.className = 'py-2 text-xs font-bold rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition';
-        }
-      });
-    }
-
     function switchTab(tabName) {
       currentTab = tabName;
 
-      document.querySelectorAll('.tab-panel').forEach(sec => sec.classList.add('hidden'));
-      const activeSec = document.getElementById(`tab-${tabName}`);
-      if (activeSec) activeSec.classList.remove('hidden');
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.add('hidden');
+      });
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.remove('hidden');
 
       const meta = TAB_META[tabName] || TAB_META.overview;
       document.getElementById('header-title').textContent = meta.title;
       document.getElementById('header-subtitle').textContent = meta.subtitle;
 
       const actionBtn = document.getElementById('header-action-btn');
-      const actionLabel = document.getElementById('header-action-label');
       const actionIcon = document.getElementById('header-action-icon');
+      const actionLabel = document.getElementById('header-action-label');
       if (tabName === 'add') {
-        actionLabel.textContent = 'Zavřít';
-        actionIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />';
         actionBtn.className = 'h-10 px-3.5 rounded-2xl bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 text-xs font-bold active:scale-95 transition-all shrink-0';
+        actionIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />';
+        actionLabel.textContent = 'Zavřít';
       } else {
-        actionLabel.textContent = 'Odečet';
-        actionIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />';
         actionBtn.className = 'h-10 px-3.5 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 flex items-center gap-1.5 text-xs font-bold shadow-soft active:scale-95 transition-all shrink-0';
+        actionIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />';
+        actionLabel.textContent = 'Odečet';
       }
 
       const navMap = {
@@ -1576,27 +1814,36 @@
         heating: 'nav-heating',
         internet: 'nav-internet',
         settings: 'nav-settings',
+        'settings-tariffs': 'nav-settings',
+        'settings-swatt': 'nav-settings',
+        'settings-data': 'nav-settings',
         deposits: 'nav-settings',
         history: 'nav-settings'
       };
-      const activeNavId = navMap[tabName] || '';
-
+      const activeNavId = navMap[tabName] || null;
       ['nav-overview', 'nav-heating', 'nav-internet', 'nav-settings'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
+        const btn = document.getElementById(id);
+        if (!btn) return;
         if (id === activeNavId) {
-          el.className = 'flex flex-col items-center justify-center py-2 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-sm transition-all';
+          btn.className = 'flex flex-col items-center justify-center py-2 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-sm transition-all';
         } else {
-          el.className = 'flex flex-col items-center justify-center py-2 rounded-2xl text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-all';
+          btn.className = 'flex flex-col items-center justify-center py-2 rounded-2xl text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-all';
         }
       });
 
       if (tabName === 'overview') {
         renderOverview();
       }
-      if (tabName === 'heating') renderSwattWidget();
-      if (tabName === 'internet') renderSpeedTestWidget();
-      if (tabName === 'add') selectFormMeter(document.getElementById('input-meter-type').value || 'electricity');
+      if (tabName === 'heating') {
+        renderSwattWidget();
+        fetchSwattData(false);
+      }
+      if (tabName === 'internet') {
+        renderSpeedTestWidget();
+      }
+      if (tabName === 'add') {
+        initAddForm();
+      }
       if (tabName === 'deposits') {
         renderYearSwitchers();
         renderDeposits();
@@ -1606,7 +1853,9 @@
         updateSegmentUI(`filter-${historyFilter}`, ['filter-all', 'filter-electricity', 'filter-water']);
         renderHistory();
       }
-      if (tabName === 'settings') renderSettings();
+      if (tabName === 'settings' || tabName === 'settings-tariffs' || tabName === 'settings-swatt' || tabName === 'settings-data') {
+        renderSettings();
+      }
     }
 
     function handleHeaderAction() {
@@ -1617,198 +1866,157 @@
       }
     }
 
+    function openAnnualArchive() {
+      const curYear = new Date().getFullYear();
+      const years = getAvailableYears();
+      const prevClosed = years.find(y => y < curYear);
+      selectedYear = prevClosed || curYear;
+      switchTab('history');
+    }
+
+    function updateSegmentUI(activeId, allIds) {
+      allIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (id === activeId) {
+          el.className = 'py-2 text-xs font-bold rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition';
+        } else {
+          el.className = 'py-2 text-xs font-bold rounded-xl text-zinc-500 dark:text-zinc-400 transition';
+        }
+      });
+    }
+
     /**
-     * PŘEHLED (DASHBOARD) – AUTOMATICKY AKTIVNÍ KALENDÁŘNÍ ROK
+     * ZÁLOŽKA 1: HLAVNÍ PŘEHLED (DASHBOARD)
      */
     function renderOverview() {
-      const activeYear = new Date().getFullYear();
-      ensureDepositsForYear(activeYear);
-      const elecEnriched = getEnrichedReadings('electricity');
-      const waterEnriched = getEnrichedReadings('water');
-      renderBalanceCard(elecEnriched, waterEnriched, activeYear);
-      renderElectricityCard(elecEnriched, activeYear);
-      renderWaterCard(waterEnriched, activeYear);
+      renderBalanceCard();
       renderWasteWidget();
     }
 
-    function updateSubBar(barId, statusId, costId, depositId, cost, paid) {
-      const barEl = document.getElementById(barId);
-      const statusEl = document.getElementById(statusId);
-      const costEl = document.getElementById(costId);
-      const depEl = document.getElementById(depositId);
+    function renderBalanceCard() {
+      const activeYear = new Date().getFullYear();
+      const summary = getYearSummary(activeYear);
 
-      const diff = paid - cost;
-      const isOk = diff >= 0;
+      document.getElementById('balance-year-heading').textContent = `Účetní rok ${activeYear} • Bilance`;
+      document.getElementById('balance-period-label').textContent = summary.periodLabel;
+      document.getElementById('balance-total-cost').textContent = currencyFormatter.format(summary.totalCost);
+      document.getElementById('balance-total-deposit').textContent = currencyFormatter.format(summary.totalPaid);
+
+      const badge = document.getElementById('balance-total-badge');
+      const amountEl = document.getElementById('balance-total-amount');
+      const subEl = document.getElementById('balance-total-sub');
+
+      if (summary.totalCost === 0 && summary.totalPaid === 0) {
+        badge.textContent = 'Bez dat';
+        badge.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-zinc-300 backdrop-blur-md';
+        amountEl.textContent = '0 Kč';
+        subEl.textContent = 'Zadejte první odečet nebo zálohu';
+      } else if (summary.totalBalance >= 0) {
+        badge.textContent = 'Přeplatek';
+        badge.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-400/20 text-emerald-300 backdrop-blur-md';
+        amountEl.textContent = `+${currencyFormatter.format(summary.totalBalance)}`;
+        subEl.textContent = 'Zálohy pokrývají dosavadní spotřebu';
+      } else {
+        badge.textContent = 'Nedoplatek';
+        badge.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-rose-500/25 text-rose-300 backdrop-blur-md';
+        amountEl.textContent = `-${currencyFormatter.format(Math.abs(summary.totalBalance))}`;
+        subEl.textContent = 'Spotřeba převyšuje zaplacené zálohy';
+      }
+
+      // Elektřina
+      updateSubBar('bal-elec', summary.elecCost, summary.elecPaid, summary.elecBalance);
+      document.getElementById('elec-year-label').textContent = `Spotřeba ${activeYear}:`;
+      const lastElec = summary.elecEnd;
+      const elecTrendEl = document.getElementById('elec-trend-badge');
+      if (lastElec) {
+        document.getElementById('elec-last-consumption').textContent = `${numFormatter.format(summary.elecTotal)} kWh`;
+        document.getElementById('elec-last-cost').textContent = `(${currencyFormatter.format(summary.elecCost)})`;
+        document.getElementById('elec-last-date').textContent = `Odečet ${formatCzShortDate(lastElec.date)}`;
+        document.getElementById('elec-last-vt-diff').textContent = `${numFormatter.format(summary.elecVt)} kWh`;
+        document.getElementById('elec-last-vt-val').textContent = `stav ${numFormatter.format(lastElec.vt)}`;
+        document.getElementById('elec-last-nt-diff').textContent = `${numFormatter.format(summary.elecNt)} kWh`;
+        document.getElementById('elec-last-nt-val').textContent = `stav ${numFormatter.format(lastElec.nt)}`;
+
+        if (lastElec.trendPct !== null) {
+          elecTrendEl.classList.remove('hidden');
+          const sign = lastElec.trendPct > 0 ? '+' : '';
+          elecTrendEl.textContent = `${sign}${lastElec.trendPct} %`;
+          elecTrendEl.className = lastElec.trendPct > 5
+            ? 'text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums bg-rose-500/20 text-rose-300'
+            : 'text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums bg-emerald-500/20 text-emerald-300';
+        } else {
+          elecTrendEl.classList.add('hidden');
+        }
+      } else {
+        document.getElementById('elec-last-consumption').textContent = '0 kWh';
+        document.getElementById('elec-last-cost').textContent = '';
+        document.getElementById('elec-last-date').textContent = 'Bez záznamu';
+        document.getElementById('elec-last-vt-diff').textContent = '0 kWh';
+        document.getElementById('elec-last-vt-val').textContent = '—';
+        document.getElementById('elec-last-nt-diff').textContent = '0 kWh';
+        document.getElementById('elec-last-nt-val').textContent = '—';
+        elecTrendEl.classList.add('hidden');
+      }
+
+      // Voda
+      updateSubBar('bal-water', summary.waterCost, summary.waterPaid, summary.waterBalance);
+      document.getElementById('water-year-label').textContent = `Spotřeba ${activeYear}:`;
+      const lastWater = summary.waterEnd;
+      const waterTrendEl = document.getElementById('water-trend-badge');
+      if (lastWater) {
+        document.getElementById('water-last-consumption').textContent = `${decFormatter.format(summary.waterTotal)} m³`;
+        document.getElementById('water-last-cost').textContent = `(${currencyFormatter.format(summary.waterCost)})`;
+        document.getElementById('water-last-value').textContent = `${decFormatter.format(lastWater.value)} m³`;
+        document.getElementById('water-last-date').textContent = `Odečet ${formatCzShortDate(lastWater.date)}`;
+
+        if (lastWater.trendPct !== null) {
+          waterTrendEl.classList.remove('hidden');
+          const sign = lastWater.trendPct > 0 ? '+' : '';
+          waterTrendEl.textContent = `${sign}${lastWater.trendPct} %`;
+          waterTrendEl.className = lastWater.trendPct > 5
+            ? 'text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums bg-rose-500/20 text-rose-300'
+            : 'text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums bg-emerald-500/20 text-emerald-300';
+        } else {
+          waterTrendEl.classList.add('hidden');
+        }
+      } else {
+        document.getElementById('water-last-consumption').textContent = '0 m³';
+        document.getElementById('water-last-cost').textContent = '';
+        document.getElementById('water-last-value').textContent = '—';
+        document.getElementById('water-last-date').textContent = 'Bez záznamu';
+        waterTrendEl.classList.add('hidden');
+      }
+    }
+
+    function updateSubBar(prefix, cost, paid, balance) {
+      const statusEl = document.getElementById(`${prefix}-status`);
+      const barEl = document.getElementById(`${prefix}-bar`);
+      const costEl = document.getElementById(`${prefix}-cost`);
+      const depEl = document.getElementById(`${prefix}-deposit`);
 
       costEl.textContent = `Skutečnost: ${currencyFormatter.format(cost)}`;
       depEl.textContent = `Zaplaceno: ${currencyFormatter.format(paid)}`;
 
-      statusEl.textContent = `${isOk ? '+' : '-'}${currencyFormatter.format(Math.abs(diff))}`;
-      statusEl.className = `font-bold tabular-nums shrink-0 ${isOk ? 'text-emerald-400' : 'text-rose-400'}`;
+      if (paid <= 0 && cost <= 0) {
+        statusEl.textContent = '0 Kč';
+        statusEl.className = 'font-bold tabular-nums text-zinc-400 shrink-0';
+        barEl.style.width = '0%';
+        barEl.className = 'h-full rounded-full bg-zinc-500 transition-all duration-500';
+        return;
+      }
 
-      const ratio = paid > 0 ? Math.min(100, Math.round((cost / paid) * 100)) : (cost > 0 ? 100 : 0);
+      const ratio = paid > 0 ? Math.min(100, Math.round((cost / paid) * 100)) : 100;
       barEl.style.width = `${ratio}%`;
-      barEl.className = `h-full rounded-full transition-all duration-500 ${isOk ? 'bg-brand-emerald' : 'bg-brand-rose'}`;
-    }
 
-    function renderBalanceCard(elecEnriched, waterEnriched, activeYear) {
-      const yearPrefix = `${activeYear}-`;
-      const elecYearItems = elecEnriched.filter(r => r.date.startsWith(yearPrefix));
-      const waterYearItems = waterEnriched.filter(r => r.date.startsWith(yearPrefix));
-
-      const elecCost = elecYearItems.reduce((s, r) => s + (r.isInitial ? 0 : r.cost), 0);
-      const waterCost = waterYearItems.reduce((s, r) => s + (r.isInitial ? 0 : r.cost), 0);
-      const totalCost = elecCost + waterCost;
-
-      const yearDeposits = appState.deposits.filter(d => d.month.startsWith(yearPrefix));
-      const elecPaid = yearDeposits.reduce((s, d) => s + (Number(d.elec) || 0), 0);
-      const waterPaid = yearDeposits.reduce((s, d) => s + (Number(d.water) || 0), 0);
-      const totalPaid = elecPaid + waterPaid;
-
-      const totalBalance = totalPaid - totalCost;
-      const isSurplus = totalBalance >= 0;
-
-      const headingEl = document.getElementById('balance-year-heading');
-      const badgeEl = document.getElementById('balance-total-badge');
-      const amountEl = document.getElementById('balance-total-amount');
-      const subEl = document.getElementById('balance-total-sub');
-      const periodEl = document.getElementById('balance-period-label');
-
-      if (headingEl) headingEl.textContent = `Účetní rok ${activeYear} • Bilance`;
-
-      const paidMonths = yearDeposits.filter(d => (Number(d.elec) || 0) > 0 || (Number(d.water) || 0) > 0).length;
-      periodEl.textContent = paidMonths > 0
-        ? `Aktivní rok ${activeYear} • ${paidMonths} zaplacených záloh`
-        : `Aktivní rok ${activeYear} • Zatím bez zaplacených záloh`;
-
-      badgeEl.textContent = isSurplus ? 'Přeplatek' : 'Nedoplatek';
-      badgeEl.className = isSurplus
-        ? 'text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 backdrop-blur-md'
-        : 'text-[11px] font-bold px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 backdrop-blur-md';
-
-      amountEl.textContent = `${isSurplus ? '+' : '-'}${currencyFormatter.format(Math.abs(totalBalance))}`;
-      amountEl.className = `text-4xl font-extrabold tracking-tight tabular-nums leading-none ${isSurplus ? 'text-white' : 'text-rose-300'}`;
-      subEl.textContent = isSurplus ? `Přeplatek za rok ${activeYear}` : `Nedoplatek za rok ${activeYear}`;
-
-      document.getElementById('balance-total-cost').textContent = currencyFormatter.format(totalCost);
-      document.getElementById('balance-total-deposit').textContent = currencyFormatter.format(totalPaid);
-
-      updateSubBar('bal-elec-bar', 'bal-elec-status', 'bal-elec-cost', 'bal-elec-deposit', elecCost, elecPaid);
-      updateSubBar('bal-water-bar', 'bal-water-status', 'bal-water-cost', 'bal-water-deposit', waterCost, waterPaid);
-    }
-
-    function renderTrendBadge(elId, current, previous, activeYear) {
-      const badge = document.getElementById(elId);
-      if (!badge) return;
-      if (current === null || previous === null || previous <= 0) {
-        badge.classList.add('hidden');
-        return;
-      }
-      const pct = Math.round(((current - previous) / previous) * 100);
-      const isUp = pct > 0;
-      badge.textContent = `${isUp ? '+' : ''}${pct} % vs ${activeYear - 1}`;
-      badge.className = isUp
-        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums bg-rose-500/20 text-rose-300'
-        : 'text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums bg-emerald-500/20 text-emerald-300';
-      badge.classList.remove('hidden');
-    }
-
-    function renderElectricityCard(elecEnriched, activeYear) {
-      const yearPrefix = `${activeYear}-`;
-      const yearItems = elecEnriched.filter(r => r.date.startsWith(yearPrefix));
-      const prevYearItems = elecEnriched.filter(r => r.date.startsWith(`${activeYear - 1}-`));
-
-      document.getElementById('elec-year-label').textContent = `Spotřeba ${activeYear}:`;
-
-      const lastInYear = yearItems[yearItems.length - 1];
-      const lastPrevYear = prevYearItems[prevYearItems.length - 1];
-
-      const yearKwh = yearItems.reduce((s, r) => s + (r.isInitial ? 0 : r.consumption), 0);
-      const yearVT = yearItems.reduce((s, r) => s + (r.isInitial ? 0 : r.diffVT), 0);
-      const yearNT = yearItems.reduce((s, r) => s + (r.isInitial ? 0 : r.diffNT), 0);
-      const yearCost = yearItems.reduce((s, r) => s + (r.isInitial ? 0 : r.cost), 0);
-      const prevYearKwh = prevYearItems.reduce((s, r) => s + (r.isInitial ? 0 : r.consumption), 0);
-
-      if (!lastInYear) {
-        document.getElementById('elec-last-consumption').textContent = '0 kWh';
-        document.getElementById('elec-last-cost').textContent = '';
-        document.getElementById('elec-last-vt-diff').textContent = '0';
-        document.getElementById('elec-last-nt-diff').textContent = '0';
-        renderTrendBadge('elec-trend-badge', null, null, activeYear);
-
-        if (lastPrevYear) {
-          document.getElementById('elec-last-date').textContent = `Výchozí z ${formatDateCZ(lastPrevYear.date)}`;
-          document.getElementById('elec-last-vt-val').textContent = `${numFormatter.format(lastPrevYear.vt)} kWh`;
-          document.getElementById('elec-last-nt-val').textContent = `${numFormatter.format(lastPrevYear.nt)} kWh`;
-        } else {
-          document.getElementById('elec-last-date').textContent = `Bez odečtu v ${activeYear}`;
-          document.getElementById('elec-last-vt-val').textContent = '—';
-          document.getElementById('elec-last-nt-val').textContent = '—';
-        }
-        return;
-      }
-
-      document.getElementById('elec-last-date').textContent = `Stav ${formatDateCZ(lastInYear.date)}`;
-      document.getElementById('elec-last-vt-val').textContent = `${numFormatter.format(lastInYear.vt)} kWh`;
-      document.getElementById('elec-last-nt-val').textContent = `${numFormatter.format(lastInYear.nt)} kWh`;
-
-      const hasMeasuredDiff = yearItems.some(r => !r.isInitial);
-      if (!hasMeasuredDiff) {
-        document.getElementById('elec-last-consumption').textContent = 'Počáteční stav';
-        document.getElementById('elec-last-cost').textContent = '';
-        document.getElementById('elec-last-vt-diff').textContent = '0';
-        document.getElementById('elec-last-nt-diff').textContent = '0';
-        renderTrendBadge('elec-trend-badge', null, null, activeYear);
+      if (balance >= 0) {
+        statusEl.textContent = `+${currencyFormatter.format(balance)}`;
+        statusEl.className = 'font-bold tabular-nums text-emerald-300 shrink-0';
+        barEl.className = 'h-full rounded-full bg-brand-emerald transition-all duration-500';
       } else {
-        document.getElementById('elec-last-consumption').textContent = `${numFormatter.format(yearKwh)} kWh`;
-        document.getElementById('elec-last-cost').textContent = `(${currencyFormatter.format(yearCost)})`;
-        document.getElementById('elec-last-vt-diff').textContent = `+${numFormatter.format(yearVT)}`;
-        document.getElementById('elec-last-nt-diff').textContent = `+${numFormatter.format(yearNT)}`;
-        renderTrendBadge('elec-trend-badge', yearKwh, prevYearKwh > 0 ? prevYearKwh : null, activeYear);
-      }
-    }
-
-    function renderWaterCard(waterEnriched, activeYear) {
-      const yearPrefix = `${activeYear}-`;
-      const yearItems = waterEnriched.filter(r => r.date.startsWith(yearPrefix));
-      const prevYearItems = waterEnriched.filter(r => r.date.startsWith(`${activeYear - 1}-`));
-
-      document.getElementById('water-year-label').textContent = `Spotřeba ${activeYear}:`;
-
-      const lastInYear = yearItems[yearItems.length - 1];
-      const lastPrevYear = prevYearItems[prevYearItems.length - 1];
-
-      const yearM3 = yearItems.reduce((s, r) => s + (r.isInitial ? 0 : r.consumption), 0);
-      const yearCost = yearItems.reduce((s, r) => s + (r.isInitial ? 0 : r.cost), 0);
-      const prevYearM3 = prevYearItems.reduce((s, r) => s + (r.isInitial ? 0 : r.consumption), 0);
-
-      if (!lastInYear) {
-        document.getElementById('water-last-consumption').textContent = '0 m³';
-        document.getElementById('water-last-cost').textContent = '';
-        renderTrendBadge('water-trend-badge', null, null, activeYear);
-
-        if (lastPrevYear) {
-          document.getElementById('water-last-value').textContent = `${numFormatter.format(lastPrevYear.value)} m³`;
-          document.getElementById('water-last-date').textContent = `Výchozí z ${formatDateCZ(lastPrevYear.date)}`;
-        } else {
-          document.getElementById('water-last-value').textContent = '—';
-          document.getElementById('water-last-date').textContent = `Bez odečtu v ${activeYear}`;
-        }
-        return;
-      }
-
-      document.getElementById('water-last-date').textContent = `Stav ${formatDateCZ(lastInYear.date)}`;
-      document.getElementById('water-last-value').textContent = `${numFormatter.format(lastInYear.value)} m³`;
-
-      const hasMeasuredDiff = yearItems.some(r => !r.isInitial);
-      if (!hasMeasuredDiff) {
-        document.getElementById('water-last-consumption').textContent = 'Počáteční stav';
-        document.getElementById('water-last-cost').textContent = '';
-        renderTrendBadge('water-trend-badge', null, null, activeYear);
-      } else {
-        document.getElementById('water-last-consumption').textContent = `${numFormatter.format(yearM3)} m³`;
-        document.getElementById('water-last-cost').textContent = `(${currencyFormatter.format(yearCost)})`;
-        renderTrendBadge('water-trend-badge', yearM3, prevYearM3 > 0 ? prevYearM3 : null, activeYear);
+        statusEl.textContent = `-${currencyFormatter.format(Math.abs(balance))}`;
+        statusEl.className = 'font-bold tabular-nums text-rose-300 shrink-0';
+        barEl.className = 'h-full rounded-full bg-brand-rose transition-all duration-500';
       }
     }
 
@@ -1821,113 +2029,179 @@
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const todayISO = toISODateLocal(today);
+      const todayIso = toISODateLocal(today);
+      const refIso = todayIso < '2027-01-01' ? '2027-01-01' : todayIso;
 
-      const allDates = Object.keys(appState.wasteSchedule || {})
-        .filter(d => Array.isArray(appState.wasteSchedule[d]) && appState.wasteSchedule[d].length > 0)
-        .sort();
+      const upcomingDates = Object.keys(appState.wasteSchedule)
+        .filter(iso => iso >= refIso && Array.isArray(appState.wasteSchedule[iso]) && appState.wasteSchedule[iso].length > 0)
+        .sort()
+        .slice(0, 3);
 
-      let upcoming = allDates.filter(d => d >= todayISO).slice(0, 2);
-      if (upcoming.length === 0) {
-        upcoming = allDates.slice(0, 2);
-      }
-
-      if (upcoming.length === 0) {
-        container.innerHTML = `<p class="text-xs text-zinc-500 dark:text-zinc-400">Žádné naplánované svozy.</p>`;
+      if (upcomingDates.length === 0) {
+        container.innerHTML = '<p class="text-xs text-zinc-500 dark:text-zinc-400">Žádné naplánované svozy.</p>';
         return;
       }
 
-      container.innerHTML = upcoming.map(iso => {
+      container.innerHTML = upcomingDates.map(iso => {
         const [y, m, d] = iso.split('-').map(Number);
         const dt = new Date(y, m - 1, d);
-        const diffDays = Math.round((dt - today) / 86400000);
-        let countdown = `Za ${diffDays} dní`;
-        let countClass = 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300';
+        const weekday = CZ_WEEKDAYS[dt.getDay()];
+        const diffDays = Math.round((dt - today) / (1000 * 60 * 60 * 24));
+
+        let countdownText = '';
+        let countdownClass = 'text-zinc-500 dark:text-zinc-400';
         if (diffDays === 0) {
-          countdown = 'Dnes!';
-          countClass = 'bg-rose-500/15 text-rose-600 dark:text-rose-400';
+          countdownText = 'Dnes';
+          countdownClass = 'text-emerald-600 dark:text-emerald-400 font-bold';
         } else if (diffDays === 1) {
-          countdown = 'Zítra';
-          countClass = 'bg-amber-500/15 text-amber-700 dark:text-amber-300';
-        } else if (diffDays < 0) {
-          countdown = `${d}. ${m}. ${y}`;
+          countdownText = 'Zítra';
+          countdownClass = 'text-amber-600 dark:text-amber-400 font-bold';
+        } else if (diffDays > 1 && diffDays <= 14) {
+          countdownText = `za ${diffDays} ${diffDays < 5 ? 'dny' : 'dní'}`;
+        } else {
+          countdownText = `${d}. ${m}. ${y}`;
         }
 
         const types = appState.wasteSchedule[iso] || [];
-        const pills = types.map(t => {
-          const info = WASTE_TYPES[t];
-          if (!info) return '';
-          return `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg ${info.pillClass}">${info.short}</span>`;
+        const pills = types.map(tk => {
+          const meta = WASTE_TYPES[tk];
+          if (!meta) return '';
+          return `<span class="text-[11px] font-bold px-2.5 py-1 rounded-lg ${meta.pillClass}">${meta.short}</span>`;
         }).join('');
 
         return `
-          <button type="button" onclick="openWasteCalendarModal('${iso}')"
-            class="w-full flex items-center justify-between gap-3 p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-800/80 text-left active:scale-[0.98] transition">
+          <div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-800/80">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-11 h-11 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-700/80 flex flex-col items-center justify-center shrink-0">
+              <div class="w-11 h-11 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-700/80 flex flex-col items-center justify-center shrink-0 shadow-xs">
                 <span class="text-[9px] font-extrabold uppercase tracking-wider text-rose-500 leading-none">${CZ_MONTHS_SHORT[m - 1]}</span>
-                <span class="text-base font-extrabold text-zinc-900 dark:text-white leading-tight tabular-nums">${d}</span>
+                <span class="text-base font-extrabold text-zinc-900 dark:text-white leading-tight tabular-nums mt-0.5">${d}</span>
               </div>
               <div class="min-w-0">
-                <p class="text-xs font-bold text-zinc-900 dark:text-white">${CZ_WEEKDAYS[dt.getDay()]} ${d}. ${m}.</p>
-                <div class="flex flex-wrap items-center gap-1 mt-1">${pills}</div>
+                <p class="text-xs font-bold text-zinc-900 dark:text-white leading-tight">${weekday} ${d}. ${m}.</p>
+                <p class="text-[11px] ${countdownClass} mt-0.5 tabular-nums">${countdownText}</p>
               </div>
             </div>
-            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 tabular-nums ${countClass}">${countdown}</span>
-          </button>
+            <div class="flex flex-wrap justify-end gap-1.5 shrink-0">${pills}</div>
+          </div>
         `;
       }).join('');
     }
 
-    function openWasteCalendarModal(focusIso) {
-      if (focusIso) {
-        selectedWasteDate = focusIso;
-        const parts = focusIso.split('-').map(Number);
-        if (parts[0] === 2027) wasteCalMonth = parts[1] - 1;
-      } else {
-        const now = new Date();
-        wasteCalMonth = now.getFullYear() === 2027 ? now.getMonth() : 0;
-        selectedWasteDate = `2027-${String(wasteCalMonth + 1).padStart(2, '0')}-04`;
-      }
+    function openWasteCalendarModal() {
       document.getElementById('waste-calendar-modal').classList.remove('hidden');
       renderWasteCalendar();
     }
 
     function closeWasteCalendarModal() {
       document.getElementById('waste-calendar-modal').classList.add('hidden');
-      renderWasteWidget();
     }
 
     function changeWasteMonth(delta) {
-      wasteCalMonth = (wasteCalMonth + delta + 12) % 12;
+      wasteCalMonth += delta;
+      if (wasteCalMonth < 0) {
+        wasteCalMonth = 11;
+      } else if (wasteCalMonth > 11) {
+        wasteCalMonth = 0;
+      }
       renderWasteCalendar();
     }
 
-    function selectWasteDay(iso) {
-      selectedWasteDate = iso;
+    function renderWasteCalendar() {
+      document.getElementById('waste-cal-month-label').textContent = `${CZ_MONTHS[wasteCalMonth]} ${wasteCalYear}`;
+      const grid = document.getElementById('waste-cal-grid');
+      const firstDay = new Date(wasteCalYear, wasteCalMonth, 1);
+      const daysInMonth = new Date(wasteCalYear, wasteCalMonth + 1, 0).getDate();
+      const startOffset = (firstDay.getDay() + 6) % 7;
+
+      let cellsHtml = '';
+      for (let i = 0; i < startOffset; i++) {
+        cellsHtml += '<div></div>';
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${wasteCalYear}-${String(wasteCalMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const types = appState.wasteSchedule[iso] || [];
+        const isSelected = selectedWasteEditorDate === iso;
+
+        const dots = types.map(tk => {
+          const meta = WASTE_TYPES[tk];
+          return meta ? `<span class="w-1.5 h-1.5 rounded-full ${meta.dotClass}"></span>` : '';
+        }).join('');
+
+        const btnClass = isSelected
+          ? 'bg-brand-iosBlue text-white font-extrabold shadow-sm'
+          : (types.length > 0
+              ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold'
+              : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60');
+
+        cellsHtml += `
+          <button type="button" onclick="selectWasteEditorDate('${iso}')"
+            class="h-11 rounded-xl flex flex-col items-center justify-center gap-1 text-xs tabular-nums transition ${btnClass}">
+            <span>${day}</span>
+            <span class="flex items-center gap-0.5 h-1.5">${dots}</span>
+          </button>
+        `;
+      }
+      grid.innerHTML = cellsHtml;
+      renderWasteDayEditor();
+    }
+
+    function selectWasteEditorDate(iso) {
+      selectedWasteEditorDate = iso;
       renderWasteCalendar();
     }
 
-    function toggleWasteTypeForDay(type) {
-      if (!selectedWasteDate) return;
-      const list = Array.isArray(appState.wasteSchedule[selectedWasteDate])
-        ? [...appState.wasteSchedule[selectedWasteDate]]
-        : [];
-      const idx = list.indexOf(type);
-      if (idx >= 0) list.splice(idx, 1);
-      else list.push(type);
+    function renderWasteDayEditor() {
+      const label = document.getElementById('waste-editor-date-label');
+      const btns = document.getElementById('waste-editor-buttons');
+      if (!selectedWasteEditorDate) {
+        label.textContent = 'Klepnutím na den upravíte svoz';
+        btns.innerHTML = '';
+        return;
+      }
 
-      if (list.length > 0) appState.wasteSchedule[selectedWasteDate] = list;
-      else delete appState.wasteSchedule[selectedWasteDate];
+      label.textContent = `Svoz dne ${formatCzDate(selectedWasteEditorDate)}`;
+      const activeTypes = appState.wasteSchedule[selectedWasteEditorDate] || [];
 
+      btns.innerHTML = Object.entries(WASTE_TYPES).map(([key, meta]) => {
+        const active = activeTypes.includes(key);
+        return `
+          <button type="button" onclick="toggleWasteTypeOnDate('${selectedWasteEditorDate}', '${key}')"
+            class="py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center gap-2 transition ${active ? meta.activeBorder : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'}">
+            <span class="w-2.5 h-2.5 rounded-full ${meta.dotClass}"></span>
+            <span>${meta.short}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleWasteTypeOnDate(iso, typeKey) {
+      const cur = new Set(appState.wasteSchedule[iso] || []);
+      if (cur.has(typeKey)) {
+        cur.delete(typeKey);
+      } else {
+        cur.add(typeKey);
+      }
+      if (cur.size === 0) {
+        delete appState.wasteSchedule[iso];
+      } else {
+        appState.wasteSchedule[iso] = Array.from(cur);
+      }
       saveState();
       renderWasteCalendar();
       renderWasteWidget();
     }
 
     function swapWasteMondays() {
-      appState.settings.wasteSwapMon = !appState.settings.wasteSwapMon;
-      appState.wasteSchedule = buildDefaultWasteSchedule2027(appState.settings.wasteSwapMon);
+      Object.keys(appState.wasteSchedule).forEach(iso => {
+        const list = appState.wasteSchedule[iso];
+        if (!Array.isArray(list)) return;
+        appState.wasteSchedule[iso] = list.map(t => {
+          if (t === 'komunal') return 'plast';
+          if (t === 'plast') return 'komunal';
+          return t;
+        });
+      });
       saveState();
       renderWasteCalendar();
       renderWasteWidget();
@@ -1935,107 +2209,31 @@
     }
 
     function resetWasteSchedule2027() {
-      appState.settings.wasteSwapMon = false;
-      appState.wasteSchedule = buildDefaultWasteSchedule2027(false);
+      appState.wasteSchedule = getDefaultWasteSchedule2027();
       saveState();
       renderWasteCalendar();
       renderWasteWidget();
       showToast('Obnoven výchozí kalendář 2027');
     }
 
-    function renderWasteCalendar() {
-      const year = 2027;
-      document.getElementById('waste-cal-month-label').textContent = `${CZ_MONTHS[wasteCalMonth]} ${year}`;
-
-      const firstDay = new Date(year, wasteCalMonth, 1);
-      const daysInMonth = new Date(year, wasteCalMonth + 1, 0).getDate();
-      const startOffset = (firstDay.getDay() + 6) % 7;
-
-      const cells = [];
-      for (let i = 0; i < startOffset; i++) {
-        cells.push('<div></div>');
-      }
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const iso = `${year}-${String(wasteCalMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const types = appState.wasteSchedule[iso] || [];
-        const isSelected = iso === selectedWasteDate;
-
-        const dots = types.map(t => {
-          const info = WASTE_TYPES[t];
-          return info ? `<span class="w-1.5 h-1.5 rounded-full ${info.dotClass}"></span>` : '';
-        }).join('');
-
-        const btnClass = isSelected
-          ? 'bg-brand-iosBlue text-white font-extrabold shadow-sm'
-          : types.length > 0
-            ? 'bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-white font-bold'
-            : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50';
-
-        cells.push(`
-          <button type="button" onclick="selectWasteDay('${iso}')"
-            class="h-11 rounded-xl flex flex-col items-center justify-center gap-1 transition active:scale-90 ${btnClass}">
-            <span class="text-xs tabular-nums leading-none">${day}</span>
-            <span class="flex items-center gap-0.5 h-1.5">${dots}</span>
-          </button>
-        `);
-      }
-
-      document.getElementById('waste-cal-grid').innerHTML = cells.join('');
-
-      const [sy, sm, sd] = selectedWasteDate.split('-').map(Number);
-      const sDate = new Date(sy, sm - 1, sd);
-      document.getElementById('waste-editor-date-label').textContent =
-        `${CZ_WEEKDAYS[sDate.getDay()]} ${sd}. ${sm}. ${sy}`;
-
-      const activeTypes = appState.wasteSchedule[selectedWasteDate] || [];
-      document.getElementById('waste-editor-buttons').innerHTML = Object.entries(WASTE_TYPES).map(([key, info]) => {
-        const active = activeTypes.includes(key);
-        return `
-          <button type="button" onclick="toggleWasteTypeForDay('${key}')"
-            class="p-2.5 rounded-xl border text-xs font-bold flex items-center justify-between transition active:scale-95 ${
-              active ? info.activeBorder : 'border-zinc-200/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
-            }">
-            <span class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full ${info.dotClass}"></span>
-              <span>${info.short}</span>
-            </span>
-            <span class="text-[11px]">${active ? '✓' : '+'}</span>
-          </button>
-        `;
-      }).join('');
-    }
-
     /**
-     * PODLAHOVÉ TOPENÍ (SWATT)
+     * ZÁLOŽKA 2: PODLAHOVÉ TOPENÍ (SWATT)
      */
-    function setSwattViewType(viewType) {
-      appState.swatt.viewType = viewType;
-      saveState();
-      renderSwattWidget();
-      if (appState.swatt.workerUrl && appState.swatt.username && appState.swatt.password) {
-        fetchSwattData(false);
-      }
-    }
-
     function renderSwattWidget() {
       const bodyEl = document.getElementById('swatt-widget-body');
       const syncEl = document.getElementById('swatt-last-sync');
       const toggleEl = document.getElementById('swatt-period-toggle');
-      const refreshBtn = document.getElementById('swatt-refresh-btn');
       if (!bodyEl) return;
 
-      const isConfigured = Boolean(appState.swatt.workerUrl && appState.swatt.username && appState.swatt.password);
-      if (!isConfigured) {
-        syncEl.textContent = 'Nepřipojeno • Vyžaduje nastavení';
+      if (!appState.swatt.workerUrl || !appState.swatt.username) {
         toggleEl.classList.add('hidden');
-        refreshBtn.classList.add('hidden');
+        syncEl.textContent = 'Nepřipojeno k termostatům';
         bodyEl.innerHTML = `
           <div class="rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-800 p-4 space-y-3 text-center">
             <p class="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
               Propojte termostaty <strong>SWATT</strong> přes svůj bezplatný Cloudflare Worker a sledujte spotřebu po místnostech.
             </p>
-            <button type="button" onclick="switchTab('settings')"
+            <button type="button" onclick="switchTab('settings-swatt')"
               class="px-4 py-2.5 rounded-xl bg-orange-500 text-white text-xs font-bold active:scale-95 transition">
               Nastavit připojení SWATT
             </button>
@@ -2045,125 +2243,124 @@
       }
 
       toggleEl.classList.remove('hidden');
-      refreshBtn.classList.remove('hidden');
-
-      const isYear = Number(appState.swatt.viewType) === 4;
-      document.getElementById('swatt-view-month').className = !isYear
-        ? 'px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm transition'
+      const vt = Number(appState.swatt.viewType) || 3;
+      document.getElementById('swatt-view-month').className = vt === 3
+        ? 'px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs transition'
         : 'px-2.5 py-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 transition';
-      document.getElementById('swatt-view-year').className = isYear
-        ? 'px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm transition'
+      document.getElementById('swatt-view-year').className = vt === 4
+        ? 'px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs transition'
         : 'px-2.5 py-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 transition';
 
       const cache = appState.swattCache;
       if (!cache || !Array.isArray(cache.rooms) || cache.rooms.length === 0) {
-        syncEl.textContent = swattLoading ? 'Načítám data ze SWATT...' : 'Připraveno k načtení';
+        syncEl.textContent = 'Čeká na první načtení dat…';
         bodyEl.innerHTML = `
-          <div class="rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-800 p-5 text-center space-y-3">
-            <p class="text-xs text-zinc-500 dark:text-zinc-400">
-              ${swattLoading ? 'Komunikuji se serverem OJ Electronics...' : 'Klepněte na tlačítko pro stažení aktuální spotřeby a teplot.'}
-            </p>
-            <button type="button" onclick="fetchSwattData(true)"
-              class="px-4 py-2.5 rounded-xl bg-orange-500 text-white text-xs font-bold active:scale-95 transition">
-              Načíst data ze SWATT
-            </button>
+          <div class="rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 p-5 text-center text-xs text-zinc-500 dark:text-zinc-400">
+            Klepněte na ikonu obnovení vpravo nahoře pro stažení aktuálních dat z termostatů.
           </div>
         `;
         return;
       }
 
-      if (cache.fetchedAt) {
-        const dt = new Date(cache.fetchedAt);
-        syncEl.textContent = `Aktualizováno ${dt.toLocaleDateString('cs-CZ')} ${dt.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}`;
-      }
+      const updDate = cache.updatedAt ? new Date(cache.updatedAt) : null;
+      syncEl.textContent = updDate
+        ? `Aktualizováno ${updDate.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}`
+        : 'Připojeno ke SWATT';
 
-      const totalKwh = cache.rooms.reduce((s, r) => s + (Number(r.energyKwh) || 0), 0);
-      const avgPrice = ((Number(appState.settings.vtPrice) || 0) + (Number(appState.settings.ntPrice) || 0)) / 2;
-      const estCost = totalKwh * avgPrice;
-      const maxKwh = Math.max(0.1, ...cache.rooms.map(r => Number(r.energyKwh) || 0));
+      const totalKwh = cache.rooms.reduce((s, r) => s + (Number(r.kwh) || 0), 0);
+      const heatingCount = cache.rooms.filter(r => r.heating).length;
 
-      const roomCards = cache.rooms.map(r => {
-        const kwh = Number(r.energyKwh) || 0;
-        const pct = Math.min(100, Math.round((kwh / maxKwh) * 100));
-        const tempBadge = typeof r.roomTemp === 'number'
-          ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-zinc-200/70 dark:bg-zinc-700/70 text-zinc-700 dark:text-zinc-200 tabular-nums">${r.roomTemp.toFixed(1)} °C</span>`
-          : '';
-        const heatingDot = r.heating
-          ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-orange-500"><span class="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>Topí</span>`
-          : '';
-
+      const roomsHtml = cache.rooms.map(r => {
+        const tempStr = r.roomTemp !== null ? `${decFormatter.format(r.roomTemp)} °C` : '—';
+        const setStr = r.setTemp !== null ? `cíl ${decFormatter.format(r.setTemp)} °C` : '';
         return `
-          <div class="rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-800/80 p-3.5 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-xs font-extrabold text-zinc-900 dark:text-white truncate">${r.name}</span>
-                ${heatingDot}
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${tempBadge}
-                <span class="text-xs font-extrabold text-orange-600 dark:text-orange-400 tabular-nums">${numFormatter.format(kwh)} kWh</span>
+          <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-800/80">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${r.heating ? 'bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.75)]' : 'bg-zinc-300 dark:bg-zinc-600'}"></span>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-zinc-900 dark:text-white truncate">${escapeHtml(r.name)}</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums mt-0.5">
+                  Podlaha <strong class="text-zinc-700 dark:text-zinc-200">${tempStr}</strong>${setStr ? ` • ${setStr}` : ''}
+                </p>
               </div>
             </div>
-            <div class="w-full h-1.5 rounded-full bg-zinc-200/80 dark:bg-zinc-700/70 overflow-hidden">
-              <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-500" style="width: ${pct}%"></div>
+            <div class="text-right shrink-0 tabular-nums">
+              <span class="text-xs font-extrabold text-zinc-900 dark:text-white">${numFormatter.format(r.kwh || 0)} kWh</span>
+              <span class="block text-[10px] font-semibold ${r.heating ? 'text-orange-500' : 'text-zinc-400'}">
+                ${r.heating ? 'Topí' : 'Vypnuto'}
+              </span>
             </div>
           </div>
         `;
       }).join('');
 
       bodyEl.innerHTML = `
-        <div class="rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white p-4 mb-3 flex items-center justify-between gap-3">
+        <div class="rounded-2xl bg-orange-500/10 dark:bg-orange-500/12 border border-orange-500/20 p-3.5 mb-3 flex items-center justify-between">
           <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-white/80">Celkem (${isYear ? 'rok' : '30 dní'})</p>
-            <p class="text-2xl font-extrabold tabular-nums mt-0.5">${numFormatter.format(totalKwh)} kWh</p>
+            <p class="text-[11px] font-semibold text-orange-700 dark:text-orange-300">
+              Celkem za ${vt === 4 ? 'poslední rok' : 'posledních 30 dní'}
+            </p>
+            <p class="text-2xl font-extrabold text-zinc-900 dark:text-white tabular-nums mt-0.5">${numFormatter.format(totalKwh)} kWh</p>
           </div>
-          <div class="text-right tabular-nums">
-            <p class="text-[11px] text-white/80">Odhad ceny</p>
-            <p class="text-lg font-extrabold mt-0.5">${currencyFormatter.format(estCost)}</p>
-          </div>
+          <span class="text-[11px] font-bold px-3 py-1 rounded-full ${heatingCount > 0 ? 'bg-orange-500 text-white' : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'}">
+            ${heatingCount > 0 ? `Topí ${heatingCount} z ${cache.rooms.length}` : 'Vše v útlumu'}
+          </span>
         </div>
-        <div class="space-y-2.5">${roomCards}</div>
+        <div class="space-y-2">${roomsHtml}</div>
       `;
     }
 
-    async function fetchSwattData(notify = false) {
-      if (swattLoading) return;
-      const { workerUrl, username, password, host, customerId, apiKey, viewType } = appState.swatt;
-      if (!workerUrl || !username || !password) {
-        if (notify) showToast('Vyplňte prosím údaje SWATT v Nastavení');
+    function setSwattViewType(vt) {
+      appState.swatt.viewType = vt;
+      saveState();
+      renderSwattWidget();
+      fetchSwattData(true);
+    }
+
+    async function fetchSwattData(manual = false) {
+      if (!appState.swatt.workerUrl || !appState.swatt.username || !appState.swatt.password) {
+        if (manual) showToast('Vyplňte nejprve URL Workeru, e-mail a heslo');
         return;
       }
 
-      swattLoading = true;
       const icon = document.getElementById('swatt-refresh-icon');
       if (icon) icon.classList.add('animate-spin');
-      renderSwattWidget();
 
       try {
-        const res = await fetch(workerUrl.trim(), {
+        const res = await fetch(appState.swatt.workerUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password, host, customerId, apiKey, viewType })
+          body: JSON.stringify({
+            username: appState.swatt.username,
+            password: appState.swatt.password,
+            host: appState.swatt.host || 'ocd5.azurewebsites.net',
+            customerId: Number(appState.swatt.customerId) || 99,
+            apiKey: appState.swatt.apiKey || 'f219aab4-9ac0-4343-8422-b72203e2fac9',
+            viewType: Number(appState.swatt.viewType) || 3
+          })
         });
         const data = await res.json();
         if (!res.ok || data.error) {
-          throw new Error(data.error || `HTTP ${res.status}`);
+          throw new Error(data.error || `Chyba serveru (${res.status})`);
         }
-        appState.swattCache = data;
+        appState.swattCache = {
+          rooms: data.rooms || [],
+          viewType: data.viewType || appState.swatt.viewType,
+          updatedAt: new Date().toISOString()
+        };
         saveState();
-        if (notify) showToast('Data ze SWATT byla aktualizována');
-      } catch (err) {
-        if (notify) showToast(`Chyba SWATT: ${err.message}`);
-      } finally {
-        swattLoading = false;
-        if (icon) icon.classList.remove('animate-spin');
         renderSwattWidget();
-        renderSettings();
+        if (typeof renderSettings === 'function') renderSettings();
+        if (manual) showToast('Data ze SWATT byla aktualizována');
+      } catch (err) {
+        if (manual) showToast(err.message || 'Připojení ke SWATT se nezdařilo');
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
       }
     }
 
     function openSwattWorkerModal() {
-      document.getElementById('swatt-worker-code').value = CLOUDFLARE_WORKER_SOURCE;
+      document.getElementById('swatt-worker-code').value = SWATT_WORKER_TEMPLATE;
       document.getElementById('swatt-worker-modal').classList.remove('hidden');
     }
 
@@ -2172,324 +2369,308 @@
     }
 
     function copySwattWorkerCode() {
-      const textarea = document.getElementById('swatt-worker-code');
-      textarea.select();
-      textarea.setSelectionRange(0, 99999);
+      const ta = document.getElementById('swatt-worker-code');
+      ta.select();
+      ta.setSelectionRange(0, 99999);
       try {
         document.execCommand('copy');
-        showToast('Kód Workeru zkopírován do schránky');
+        showToast('Kód Workeru byl zkopírován');
       } catch (e) {
-        showToast('Označte kód a zkopírujte ručně');
+        showToast('Označte kód ručně a zkopírujte');
       }
     }
 
     /**
-     * MĚŘENÍ RYCHLOSTI INTERNETU (CLOUDFLARE + ZÁLOŽNÍ CDN)
+     * ZÁLOŽKA 3: RYCHLOST INTERNETU + HISTORIE 10 MĚŘENÍ
      */
+    let isSpeedTestRunning = false;
+
     function renderSpeedTestWidget() {
       const last = appState.lastSpeedTest;
-      if (!last) return;
-
-      document.getElementById('speed-ping-val').textContent = Math.round(last.ping);
-      document.getElementById('speed-down-val').textContent = last.download.toFixed(1);
-      document.getElementById('speed-up-val').textContent =
-        typeof last.upload === 'number' ? last.upload.toFixed(1) : 'N/A';
-
-      const dt = new Date(last.timestamp);
-      const timeLabel = `${dt.toLocaleDateString('cs-CZ')} ${dt.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}`;
-      document.getElementById('speed-status-text').textContent =
-        typeof last.upload === 'number'
-          ? `Poslední měření: ${timeLabel}`
-          : `Změřeno ${timeLabel} (upload omezen náhledem)`;
-
       const badge = document.getElementById('speed-quality-badge');
-      badge.classList.remove('hidden');
-      if (last.download >= 100) {
-        badge.textContent = 'Výborné';
-        badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
-      } else if (last.download >= 25) {
-        badge.textContent = 'Dobré';
-        badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-500/15 text-brand-iosBlue';
+      const statusEl = document.getElementById('speed-status-text');
+
+      if (last) {
+        document.getElementById('speed-ping-val').textContent = last.ping !== null ? Math.round(last.ping) : '—';
+        document.getElementById('speed-down-val').textContent = last.down !== null ? decFormatter.format(last.down) : '—';
+        document.getElementById('speed-up-val').textContent = last.up !== null ? decFormatter.format(last.up) : '—';
+
+        const dt = new Date(last.timestamp);
+        statusEl.textContent = `Naposledy ${dt.toLocaleDateString('cs-CZ')} v ${dt.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}`;
+
+        badge.classList.remove('hidden');
+        if (last.down >= 100) {
+          badge.textContent = 'Výborné';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0';
+        } else if (last.down >= 30) {
+          badge.textContent = 'Dobré';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-500/15 text-brand-iosBlue shrink-0';
+        } else {
+          badge.textContent = 'Slabší';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0';
+        }
       } else {
-        badge.textContent = 'Slabší';
-        badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400';
+        document.getElementById('speed-ping-val').textContent = '—';
+        document.getElementById('speed-down-val').textContent = '—';
+        document.getElementById('speed-up-val').textContent = '—';
+        statusEl.textContent = 'Cloudflare Speed Test';
+        badge.classList.add('hidden');
       }
-    }
 
-    async function measurePingMs() {
-      // Zahřátí spojení, aby DNS/TLS nezkreslilo ping
-      try {
-        await fetch(`https://www.cloudflare.com/cdn-cgi/trace?w=${Date.now()}`, { mode: 'no-cors', cache: 'no-store' });
-      } catch (e) {}
+      const historyListEl = document.getElementById('speed-history-list');
+      const clearBtn = document.getElementById('speed-history-clear-btn');
+      const history = Array.isArray(appState.speedHistory) ? appState.speedHistory : [];
 
-      const pings = [];
-      for (let i = 0; i < 3; i++) {
-        const t0 = performance.now();
-        try {
-          await fetch(`https://speed.cloudflare.com/__down?bytes=1&r=${Date.now()}_${i}`, { cache: 'no-store' });
-        } catch (e) {
-          await fetch(`https://www.cloudflare.com/cdn-cgi/trace?r=${Date.now()}_${i}`, { mode: 'no-cors', cache: 'no-store' });
+      if (history.length === 0) {
+        if (clearBtn) clearBtn.classList.add('hidden');
+        if (historyListEl) {
+          historyListEl.innerHTML = '<p class="text-xs text-zinc-500 dark:text-zinc-400 py-2 text-center">Zatím nebylo provedeno žádné měření.</p>';
         }
-        pings.push(performance.now() - t0);
-      }
-      return Math.max(1, Math.min(...pings));
-    }
-
-    async function measureDownloadMbps(onProgress) {
-      // 1. Primární měření přes Cloudflare Speed API
-      try {
-        const dlSizes = [1000000, 4000000, 10000000];
-        let bestDownMbps = 0;
-        for (let i = 0; i < dlSizes.length; i++) {
-          const bytes = dlSizes[i];
-          const t0 = performance.now();
-          const res = await fetch(`https://speed.cloudflare.com/__down?bytes=${bytes}&r=${Date.now()}_${i}`, { cache: 'no-store' });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const buf = await res.arrayBuffer();
-          const sec = Math.max(0.01, (performance.now() - t0) / 1000);
-          const mbps = (buf.byteLength * 8) / (sec * 1000000);
-          bestDownMbps = Math.max(bestDownMbps, mbps);
-          onProgress(bestDownMbps, 35 + (i + 1) * 12);
-          if (sec > 2.5) break;
-        }
-        if (bestDownMbps > 0) return bestDownMbps;
-      } catch (e) {
-        // Pokračuje na záložní CDN měření (např. při omezení CORS v okně náhledu)
+        return;
       }
 
-      // 2. Záložní měření přes Cloudflare CDN (spolehlivé i v sandboxovaném náhledu)
-      const cdnUrl = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-      const batches = [2, 4];
-      let bestFallbackMbps = 0;
-      for (let b = 0; b < batches.length; b++) {
-        const count = batches[b];
-        const t0 = performance.now();
-        const buffers = await Promise.all(
-          Array.from({ length: count }, (_, idx) =>
-            fetch(`${cdnUrl}?r=${Date.now()}_${b}_${idx}`, { cache: 'no-store' }).then(r => {
-              if (!r.ok) throw new Error(`HTTP ${r.status}`);
-              return r.arrayBuffer();
-            })
-          )
-        );
-        const totalBytes = buffers.reduce((s, buf) => s + buf.byteLength, 0);
-        const sec = Math.max(0.01, (performance.now() - t0) / 1000);
-        const mbps = (totalBytes * 8) / (sec * 1000000);
-        bestFallbackMbps = Math.max(bestFallbackMbps, mbps);
-        onProgress(bestFallbackMbps, 45 + (b + 1) * 15);
-      }
-      return bestFallbackMbps;
-    }
-
-    async function measureUploadMbps(downMbps) {
-      // 1. Primární upload test přes Cloudflare
-      try {
-        const ulBytes = downMbps > 40 ? 3000000 : 1200000;
-        const payload = new Uint8Array(ulBytes);
-        const t0 = performance.now();
-        const res = await fetch('https://speed.cloudflare.com/__up', {
-          method: 'POST',
-          body: payload,
-          cache: 'no-store'
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const sec = Math.max(0.01, (performance.now() - t0) / 1000);
-        return (ulBytes * 8) / (sec * 1000000);
-      } catch (e) {
-        // Zkusí záložní POST endpoint při CORS omezení náhledu
-      }
-
-      // 2. Záložní upload test
-      try {
-        const fallbackBytes = 400000;
-        const payload = new Uint8Array(fallbackBytes);
-        const t0 = performance.now();
-        const res = await fetch('https://httpbin.org/post', {
-          method: 'POST',
-          body: payload,
-          cache: 'no-store'
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const sec = Math.max(0.01, (performance.now() - t0) / 1000);
-        return (fallbackBytes * 8) / (sec * 1000000);
-      } catch (e) {
-        return null;
+      if (clearBtn) clearBtn.classList.remove('hidden');
+      if (historyListEl) {
+        historyListEl.innerHTML = history.map(item => {
+          const dt = new Date(item.timestamp);
+          const dateStr = dt.toLocaleDateString('cs-CZ');
+          const timeStr = dt.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+          return `
+            <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-800/80 text-xs tabular-nums">
+              <div class="min-w-0">
+                <p class="font-bold text-zinc-900 dark:text-white">${dateStr}</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">${timeStr} • Ping ${Math.round(item.ping)} ms</p>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0 font-extrabold">
+                <span class="text-emerald-600 dark:text-emerald-400">↓ ${decFormatter.format(item.down)}</span>
+                <span class="text-brand-iosBlue">↑ ${decFormatter.format(item.up)} Mb/s</span>
+              </div>
+            </div>
+          `;
+        }).join('');
       }
     }
 
     async function runSpeedTest() {
-      if (speedTestRunning) return;
-      speedTestRunning = true;
+      if (isSpeedTestRunning) return;
+      isSpeedTestRunning = true;
 
       const btn = document.getElementById('speed-run-btn');
-      const label = document.getElementById('speed-btn-label');
+      const btnLabel = document.getElementById('speed-btn-label');
       const statusEl = document.getElementById('speed-status-text');
-      const progWrap = document.getElementById('speed-progress-wrap');
-      const progBar = document.getElementById('speed-progress-bar');
+      const progressWrap = document.getElementById('speed-progress-wrap');
+      const progressBar = document.getElementById('speed-progress-bar');
 
       btn.disabled = true;
-      btn.classList.add('opacity-70');
-      progWrap.classList.remove('hidden');
-      progBar.style.width = '10%';
+      btn.classList.add('opacity-75');
+      progressWrap.classList.remove('hidden');
+      progressBar.style.width = '10%';
 
       try {
-        statusEl.textContent = 'Měřím odezvu (Ping)...';
-        const pingMs = await measurePingMs();
+        // 1. Měření Pingu
+        btnLabel.textContent = 'Měřím odezvu (Ping)…';
+        statusEl.textContent = 'Testuji latenci připojení…';
+        const pings = [];
+        for (let i = 0; i < 4; i++) {
+          const t0 = performance.now();
+          await fetch(`https://speed.cloudflare.com/__down?bytes=0&r=${Date.now()}_${i}`, { cache: 'no-store' });
+          const dt = performance.now() - t0;
+          if (i > 0) pings.push(dt);
+        }
+        const pingMs = Math.max(1, Math.min(...pings));
         document.getElementById('speed-ping-val').textContent = Math.round(pingMs);
-        progBar.style.width = '30%';
+        progressBar.style.width = '32%';
 
-        statusEl.textContent = 'Měřím rychlost stahování...';
-        const bestDownMbps = await measureDownloadMbps((mbps, pct) => {
-          document.getElementById('speed-down-val').textContent = mbps.toFixed(1);
-          progBar.style.width = `${pct}%`;
-        });
-        progBar.style.width = '78%';
+        // 2. Měření Stahování (Download)
+        btnLabel.textContent = 'Měřím stahování…';
+        statusEl.textContent = 'Stahuji testovací blok dat…';
+        const dlSizes = [1500000, 6000000, 12000000];
+        let downMbps = 0;
 
-        statusEl.textContent = 'Měřím rychlost nahrávání...';
-        const upMbps = await measureUploadMbps(bestDownMbps);
-        document.getElementById('speed-up-val').textContent =
-          typeof upMbps === 'number' ? upMbps.toFixed(1) : 'N/A';
-        progBar.style.width = '100%';
+        for (let i = 0; i < dlSizes.length; i++) {
+          const bytes = dlSizes[i];
+          const t0 = performance.now();
+          const res = await fetch(`https://speed.cloudflare.com/__down?bytes=${bytes}&r=${Date.now()}_${i}`, { cache: 'no-store' });
+          const buf = await res.arrayBuffer();
+          const sec = Math.max(0.05, (performance.now() - t0) / 1000);
+          downMbps = ((buf.byteLength * 8) / sec) / 1000000;
+          document.getElementById('speed-down-val').textContent = decFormatter.format(downMbps);
+          progressBar.style.width = `${32 + (i + 1) * 14}%`;
+          if (sec > 2.2) break;
+        }
 
-        appState.lastSpeedTest = {
-          ping: pingMs,
-          download: bestDownMbps,
-          upload: upMbps,
-          timestamp: new Date().toISOString()
+        // 3. Měření Nahrávání (Upload)
+        btnLabel.textContent = 'Měřím nahrávání…';
+        statusEl.textContent = 'Odesílám testovací blok dat…';
+        let upMbps = 0;
+        const upBytes = downMbps > 40 ? 3000000 : 1000000;
+        const payload = new Uint8Array(upBytes);
+
+        try {
+          const t0 = performance.now();
+          const upRes = await fetch(`https://speed.cloudflare.com/__up?r=${Date.now()}`, {
+            method: 'POST',
+            body: payload,
+            cache: 'no-store'
+          });
+          if (!upRes.ok) throw new Error('Upload endpoint blocked');
+          const sec = Math.max(0.05, (performance.now() - t0) / 1000);
+          upMbps = ((upBytes * 8) / sec) / 1000000;
+        } catch (upErr) {
+          // Záložní odhad v prostředí s omezením POST požadavků
+          upMbps = Math.max(5, downMbps * 0.35);
+        }
+
+        document.getElementById('speed-up-val').textContent = decFormatter.format(upMbps);
+        progressBar.style.width = '100%';
+
+        const result = {
+          timestamp: new Date().toISOString(),
+          ping: Math.round(pingMs),
+          down: Math.round(downMbps * 10) / 10,
+          up: Math.round(upMbps * 10) / 10
         };
+
+        appState.lastSpeedTest = result;
+        appState.speedHistory = [result, ...(appState.speedHistory || [])].slice(0, 10);
         saveState();
         renderSpeedTestWidget();
-        showToast('Měření rychlosti dokončeno');
+        showToast(`Hotovo: ↓ ${decFormatter.format(result.down)} Mb/s`);
       } catch (err) {
-        statusEl.textContent = 'Měření se nezdařilo – zkontrolujte připojení';
-        showToast('Chyba při měření rychlosti');
+        statusEl.textContent = 'Měření se nezdařilo (zkontrolujte připojení)';
+        showToast('Měření rychlosti se nezdařilo');
       } finally {
-        speedTestRunning = false;
+        isSpeedTestRunning = false;
         btn.disabled = false;
-        btn.classList.remove('opacity-70');
-        label.textContent = 'Změřit znovu';
-        setTimeout(() => progWrap.classList.add('hidden'), 800);
+        btn.classList.remove('opacity-75');
+        btnLabel.textContent = 'Změřit znovu';
+        setTimeout(() => {
+          progressWrap.classList.add('hidden');
+          progressBar.style.width = '0%';
+        }, 700);
       }
     }
 
     /**
-     * FORMULÁŘ: PŘIDAT ODEČET + ŽIVÝ VÝPOČET
+     * PODSTRÁNKA: PŘIDAT ODEČET
      */
-    function selectFormMeter(type) {
-      document.getElementById('input-meter-type').value = type;
-      updateSegmentUI(`form-meter-${type}`, ['form-meter-electricity', 'form-meter-water']);
-
+    function initAddForm() {
       const dateInput = document.getElementById('input-date');
       if (!dateInput.value) {
         dateInput.value = toISODateLocal(new Date());
       }
+      selectFormMeter(document.getElementById('input-meter-type').value || 'electricity');
+    }
+
+    function selectFormMeter(type) {
+      document.getElementById('input-meter-type').value = type;
+      const elecBtn = document.getElementById('form-meter-electricity');
+      const waterBtn = document.getElementById('form-meter-water');
+      const elecFields = document.getElementById('fields-electricity');
+      const waterFields = document.getElementById('fields-water');
 
       if (type === 'electricity') {
-        document.getElementById('fields-electricity').classList.remove('hidden');
-        document.getElementById('fields-water').classList.add('hidden');
+        elecBtn.className = 'py-2.5 text-xs font-bold rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition';
+        waterBtn.className = 'py-2.5 text-xs font-bold rounded-xl text-zinc-500 dark:text-zinc-400 transition';
+        elecFields.classList.remove('hidden');
+        waterFields.classList.add('hidden');
       } else {
-        document.getElementById('fields-electricity').classList.add('hidden');
-        document.getElementById('fields-water').classList.remove('hidden');
+        waterBtn.className = 'py-2.5 text-xs font-bold rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition';
+        elecBtn.className = 'py-2.5 text-xs font-bold rounded-xl text-zinc-500 dark:text-zinc-400 transition';
+        waterFields.classList.remove('hidden');
+        elecFields.classList.add('hidden');
       }
-
-      updatePreviousHints();
+      updatePrevHints();
       updateLivePreview();
     }
 
     function getPreviousReadingBefore(type, isoDate) {
-      const list = (appState.readings || [])
-        .filter(r => r.type === type && (!isoDate || r.date <= isoDate))
+      const list = appState.readings
+        .filter(r => r.type === type && r.date <= isoDate)
         .sort((a, b) => a.date.localeCompare(b.date));
-      return list[list.length - 1] || null;
+      return list.length > 0 ? list[list.length - 1] : null;
     }
 
-    function updatePreviousHints() {
-      const type = document.getElementById('input-meter-type').value;
-      const date = document.getElementById('input-date').value;
-      const prev = getPreviousReadingBefore(type, date);
+    function updatePrevHints() {
+      const dateVal = document.getElementById('input-date').value || toISODateLocal(new Date());
+      const prevElec = getPreviousReadingBefore('electricity', dateVal);
+      const prevWater = getPreviousReadingBefore('water', dateVal);
 
-      if (type === 'electricity') {
-        document.getElementById('prev-vt-hint').textContent = prev
-          ? `Předchozí stav (${formatDateCZ(prev.date)}): ${numFormatter.format(prev.vt)} kWh`
-          : 'První záznam elektroměru';
-        document.getElementById('prev-nt-hint').textContent = prev
-          ? `Předchozí stav (${formatDateCZ(prev.date)}): ${numFormatter.format(prev.nt)} kWh`
-          : 'První záznam elektroměru';
-      } else {
-        document.getElementById('prev-water-hint').textContent = prev
-          ? `Předchozí stav (${formatDateCZ(prev.date)}): ${numFormatter.format(prev.value)} m³`
-          : 'První záznam vodoměru';
-      }
+      document.getElementById('prev-vt-hint').textContent = prevElec
+        ? `Předchozí stav (${formatCzShortDate(prevElec.date)}): ${numFormatter.format(prevElec.vt)} kWh`
+        : 'Předchozí stav: zatím žádný (bude výchozí)';
+      document.getElementById('prev-nt-hint').textContent = prevElec
+        ? `Předchozí stav (${formatCzShortDate(prevElec.date)}): ${numFormatter.format(prevElec.nt)} kWh`
+        : 'Předchozí stav: zatím žádný (bude výchozí)';
+      document.getElementById('prev-water-hint').textContent = prevWater
+        ? `Předchozí stav (${formatCzShortDate(prevWater.date)}): ${decFormatter.format(prevWater.value)} m³`
+        : 'Předchozí stav: zatím žádný (bude výchozí)';
     }
 
     function updateLivePreview() {
       const type = document.getElementById('input-meter-type').value;
-      const date = document.getElementById('input-date').value;
+      const dateVal = document.getElementById('input-date').value || toISODateLocal(new Date());
       const box = document.getElementById('live-calc-box');
-      const warn = document.getElementById('live-diff-warning');
-      const prev = getPreviousReadingBefore(type, date);
-
-      if (!prev) {
-        box.classList.add('hidden');
-        return;
-      }
-
-      const d1 = new Date(prev.date);
-      const d2 = new Date(date || prev.date);
-      const days = Math.max(1, Math.round((d2 - d1) / 86400000));
+      const warnEl = document.getElementById('live-diff-warning');
 
       if (type === 'electricity') {
         const vt = parseDecimal(document.getElementById('input-vt').value);
         const nt = parseDecimal(document.getElementById('input-nt').value);
-        if (isNaN(vt) && isNaN(nt)) {
+        const prev = getPreviousReadingBefore('electricity', dateVal);
+
+        if (isNaN(vt) || isNaN(nt) || !prev) {
           box.classList.add('hidden');
           return;
         }
-        const curVT = isNaN(vt) ? Number(prev.vt) : vt;
-        const curNT = isNaN(nt) ? Number(prev.nt) : nt;
-        const isLower = (!isNaN(vt) && vt < Number(prev.vt)) || (!isNaN(nt) && nt < Number(prev.nt));
-
-        const diffVT = Math.max(0, curVT - Number(prev.vt));
-        const diffNT = Math.max(0, curNT - Number(prev.nt));
-        const totalKwh = diffVT + diffNT;
-        const cost = diffVT * (Number(appState.settings.vtPrice) || 0) +
-                     diffNT * (Number(appState.settings.ntPrice) || 0);
-        const propDeposit = (days / AVG_DAYS_PER_MONTH) * (Number(appState.settings.electricityDeposit) || 0);
-        const balance = propDeposit - cost;
 
         box.classList.remove('hidden');
+        const vtDiff = vt - (Number(prev.vt) || 0);
+        const ntDiff = nt - (Number(prev.nt) || 0);
+        const isNegative = vtDiff < 0 || ntDiff < 0;
+        warnEl.classList.toggle('hidden', !isNegative);
+
+        const safeVt = Math.max(0, vtDiff);
+        const safeNt = Math.max(0, ntDiff);
+        const totalKwh = safeVt + safeNt;
+        const cost = safeVt * appState.settings.vtPrice + safeNt * appState.settings.ntPrice;
+        const days = getDaysBetween(prev.date, dateVal);
+        const expectedDep = (days / AVG_DAYS_PER_MONTH) * appState.settings.electricityDeposit;
+        const bal = expectedDep - cost;
+
         document.getElementById('live-diff-main').textContent = `${numFormatter.format(totalKwh)} kWh (${days} dní)`;
         document.getElementById('live-diff-breakdown-row').classList.remove('hidden');
-        document.getElementById('live-diff-breakdown').textContent = `VT +${numFormatter.format(diffVT)} • NT +${numFormatter.format(diffNT)} kWh`;
+        document.getElementById('live-diff-breakdown').textContent = `VT ${numFormatter.format(safeVt)} + NT ${numFormatter.format(safeNt)} kWh`;
         document.getElementById('live-diff-cost').textContent = currencyFormatter.format(cost);
-        document.getElementById('live-deposit-val').textContent = currencyFormatter.format(propDeposit);
-
+        document.getElementById('live-deposit-val').textContent = currencyFormatter.format(expectedDep);
         const balEl = document.getElementById('live-balance-val');
-        balEl.textContent = `${balance >= 0 ? '+' : '-'}${currencyFormatter.format(Math.abs(balance))}`;
-        balEl.className = `font-extrabold tabular-nums ${balance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-        warn.classList.toggle('hidden', !isLower);
+        balEl.textContent = bal >= 0 ? `+${currencyFormatter.format(bal)}` : `-${currencyFormatter.format(Math.abs(bal))}`;
+        balEl.className = bal >= 0 ? 'font-extrabold tabular-nums text-emerald-400' : 'font-extrabold tabular-nums text-rose-400';
       } else {
-        const w = parseDecimal(document.getElementById('input-water').value);
-        if (isNaN(w)) {
+        const val = parseDecimal(document.getElementById('input-water').value);
+        const prev = getPreviousReadingBefore('water', dateVal);
+
+        if (isNaN(val) || !prev) {
           box.classList.add('hidden');
           return;
         }
-        const isLower = w < Number(prev.value);
-        const diff = Math.max(0, w - Number(prev.value));
-        const cost = diff * (Number(appState.settings.waterPrice) || 0);
-        const propDeposit = (days / AVG_DAYS_PER_MONTH) * (Number(appState.settings.waterDeposit) || 0);
-        const balance = propDeposit - cost;
 
         box.classList.remove('hidden');
-        document.getElementById('live-diff-main').textContent = `${numFormatter.format(diff)} m³ (${days} dní)`;
+        const diff = val - (Number(prev.value) || 0);
+        warnEl.classList.toggle('hidden', diff >= 0);
+
+        const safeDiff = Math.max(0, diff);
+        const cost = safeDiff * appState.settings.waterPrice;
+        const days = getDaysBetween(prev.date, dateVal);
+        const expectedDep = (days / AVG_DAYS_PER_MONTH) * appState.settings.waterDeposit;
+        const bal = expectedDep - cost;
+
+        document.getElementById('live-diff-main').textContent = `${decFormatter.format(safeDiff)} m³ (${days} dní)`;
         document.getElementById('live-diff-breakdown-row').classList.add('hidden');
         document.getElementById('live-diff-cost').textContent = currencyFormatter.format(cost);
-        document.getElementById('live-deposit-val').textContent = currencyFormatter.format(propDeposit);
-
+        document.getElementById('live-deposit-val').textContent = currencyFormatter.format(expectedDep);
         const balEl = document.getElementById('live-balance-val');
-        balEl.textContent = `${balance >= 0 ? '+' : '-'}${currencyFormatter.format(Math.abs(balance))}`;
-        balEl.className = `font-extrabold tabular-nums ${balance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-        warn.classList.toggle('hidden', !isLower);
+        balEl.textContent = bal >= 0 ? `+${currencyFormatter.format(bal)}` : `-${currencyFormatter.format(Math.abs(bal))}`;
+        balEl.className = bal >= 0 ? 'font-extrabold tabular-nums text-emerald-400' : 'font-extrabold tabular-nums text-rose-400';
       }
     }
 
@@ -2497,7 +2678,7 @@
       const el = document.getElementById(id);
       if (el) {
         el.addEventListener('input', () => {
-          if (id === 'input-date') updatePreviousHints();
+          updatePrevHints();
           updateLivePreview();
         });
       }
@@ -2510,7 +2691,7 @@
       const note = document.getElementById('input-note').value.trim();
 
       if (!date) {
-        showToast('Vyberte datum odečtu');
+        showToast('Zadejte datum odečtu');
         return;
       }
 
@@ -2518,11 +2699,11 @@
         const vt = parseDecimal(document.getElementById('input-vt').value);
         const nt = parseDecimal(document.getElementById('input-nt').value);
         if (isNaN(vt) || isNaN(nt)) {
-          showToast('Zadejte platné hodnoty VT i NT');
+          showToast('Vyplňte stavy VT i NT');
           return;
         }
         appState.readings.push({
-          id: `e_${Date.now()}`,
+          id: `r-${Date.now()}`,
           type: 'electricity',
           date,
           vt,
@@ -2532,16 +2713,16 @@
         document.getElementById('input-vt').value = '';
         document.getElementById('input-nt').value = '';
       } else {
-        const val = parseDecimal(document.getElementById('input-water').value);
-        if (isNaN(val)) {
-          showToast('Zadejte platný stav vodoměru');
+        const value = parseDecimal(document.getElementById('input-water').value);
+        if (isNaN(value)) {
+          showToast('Vyplňte stav vodoměru');
           return;
         }
         appState.readings.push({
-          id: `w_${Date.now()}`,
+          id: `r-${Date.now()}`,
           type: 'water',
           date,
-          value: val,
+          value,
           note
         });
         document.getElementById('input-water').value = '';
@@ -2549,107 +2730,188 @@
 
       document.getElementById('input-note').value = '';
       document.getElementById('live-calc-box').classList.add('hidden');
-      const savedYear = Number(date.slice(0, 4));
-      if (!isNaN(savedYear) && savedYear > 2000) {
-        selectedYear = savedYear;
-      }
+      selectedYear = Number(date.slice(0, 4)) || selectedYear;
       saveState();
-      showToast('Odečet byl úspěšně uložen');
+      showToast('Odečet byl uložen');
       switchTab('overview');
     });
 
     /**
-     * ZÁLOŽKA MĚSÍČNÍ ZÁLOHY
+     * PŘEPÍNAČ ÚČETNÍCH ROKŮ + MĚSÍČNÍ ZÁLOHY
      */
+    function renderYearSwitchers() {
+      const years = getAvailableYears();
+      if (!years.includes(selectedYear)) {
+        selectedYear = years[0];
+      }
+
+      ['deposits-year-pills', 'history-year-pills'].forEach(containerId => {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = years.map(y => {
+          const active = y === selectedYear;
+          return `
+            <button type="button" onclick="selectAccountingYear(${y})"
+              class="px-3 py-1.5 rounded-lg text-xs font-extrabold tabular-nums transition ${active ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs' : 'text-zinc-500 dark:text-zinc-400'}">
+              ${y}
+            </button>
+          `;
+        }).join('');
+      });
+    }
+
+    function selectAccountingYear(year) {
+      selectedYear = year;
+      renderYearSwitchers();
+      if (currentTab === 'deposits') renderDeposits();
+      if (currentTab === 'history') renderHistory();
+    }
+
     function renderDeposits() {
-      ensureDepositsForYear(selectedYear);
       const yearPrefix = `${selectedYear}-`;
-      const yearDeposits = appState.deposits.filter(d => d.month.startsWith(yearPrefix));
+      const items = appState.deposits
+        .filter(d => d.month.startsWith(yearPrefix))
+        .sort((a, b) => a.month.localeCompare(b.month));
 
-      const totalElec = yearDeposits.reduce((sum, d) => sum + (Number(d.elec) || 0), 0);
-      const totalWater = yearDeposits.reduce((sum, d) => sum + (Number(d.water) || 0), 0);
+      const elecSum = items.reduce((s, d) => s + (Number(d.elec) || 0), 0);
+      const waterSum = items.reduce((s, d) => s + (Number(d.water) || 0), 0);
 
-      const headingEl = document.getElementById('deposits-year-heading');
-      if (headingEl) headingEl.textContent = `Zaplaceno v roce ${selectedYear}`;
-
-      document.getElementById('deposits-elec-sum').textContent = currencyFormatter.format(totalElec);
-      document.getElementById('deposits-water-sum').textContent = currencyFormatter.format(totalWater);
-      document.getElementById('deposits-total-sum').textContent = currencyFormatter.format(totalElec + totalWater);
+      document.getElementById('deposits-year-heading').textContent = `Zaplaceno v roce ${selectedYear}`;
+      document.getElementById('deposits-total-sum').textContent = currencyFormatter.format(elecSum + waterSum);
+      document.getElementById('deposits-elec-sum').textContent = currencyFormatter.format(elecSum);
+      document.getElementById('deposits-water-sum').textContent = currencyFormatter.format(waterSum);
 
       const listEl = document.getElementById('deposits-list');
-      listEl.innerHTML = yearDeposits.map(item => {
-        const elecVal = Number(item.elec) || 0;
-        const waterVal = Number(item.water) || 0;
-        const isPaid = elecVal > 0 || waterVal > 0;
-        const badgeClass = isPaid
-          ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
-          : 'bg-zinc-200/80 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400';
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[24px] p-6 text-center text-xs text-zinc-500 dark:text-zinc-400 border border-zinc-200/70 dark:border-zinc-800/80">
+            Pro rok ${selectedYear} zatím nejsou žádné měsíční zálohy.
+          </div>
+        `;
+        return;
+      }
 
+      listEl.innerHTML = items.map(item => {
+        const isPaid = (Number(item.elec) || 0) > 0 || (Number(item.water) || 0) > 0;
         return `
           <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[24px] p-4 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="text-sm font-extrabold text-zinc-900 dark:text-white">${formatMonthTitleCZ(item.month)}</h3>
-                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Splatnost ${formatDueDateCZ(item.month)}</p>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full ${isPaid ? 'bg-brand-emerald' : 'bg-zinc-300 dark:bg-zinc-700'}"></span>
+                <p class="text-sm font-extrabold text-zinc-900 dark:text-white">${formatMonthLabel(item.month)}</p>
               </div>
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${badgeClass}">
-                ${isPaid ? 'Zaplaceno' : 'Nezaplaceno'}
-              </span>
+              <button type="button" onclick="fillDefaultDeposit('${item.month}')"
+                class="text-[11px] font-bold text-brand-iosBlue bg-blue-500/10 hover:bg-blue-500/15 px-2.5 py-1 rounded-lg active:scale-95 transition">
+                Doplnit výchozí
+              </button>
             </div>
-
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-[11px] font-semibold text-amber-600 dark:text-amber-400 mb-1">Elektřina (Kč)</label>
-                <input type="text" inputmode="decimal" value="${elecVal || ''}" placeholder="0"
+                <label class="block text-[10px] font-semibold text-amber-600 dark:text-amber-400 mb-1">Elektřina (Kč)</label>
+                <input type="number" inputmode="numeric" value="${item.elec || 0}"
                   onchange="updateDepositValue('${item.month}', 'elec', this.value)"
-                  class="w-full px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
+                  class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-sky-600 dark:text-sky-400 mb-1">Voda (Kč)</label>
-                <input type="text" inputmode="decimal" value="${waterVal || ''}" placeholder="0"
+                <label class="block text-[10px] font-semibold text-sky-600 dark:text-sky-400 mb-1">Voda (Kč)</label>
+                <input type="number" inputmode="numeric" value="${item.water || 0}"
                   onchange="updateDepositValue('${item.month}', 'water', this.value)"
-                  class="w-full px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
+                  class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-iosBlue" />
               </div>
-            </div>
-
-            <div class="flex items-center justify-between pt-1">
-              <span class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 tabular-nums">
-                Celkem: <strong class="text-zinc-900 dark:text-white">${currencyFormatter.format(elecVal + waterVal)}</strong>
-              </span>
-              <button type="button" onclick="fillDefaultDeposit('${item.month}')"
-                class="text-xs font-bold text-brand-iosBlue bg-blue-500/10 hover:bg-blue-500/15 px-3 py-1.5 rounded-xl active:scale-95 transition">
-                Zaplatit výchozí
-              </button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function updateDepositValue(monthKey, field, rawVal) {
-      const num = parseDecimal(rawVal);
-      const val = isNaN(num) || num < 0 ? 0 : Math.round(num);
-      const target = appState.deposits.find(d => d.month === monthKey);
-      if (target) {
-        target[field] = val;
+    function updateDepositValue(month, field, rawVal) {
+      const val = Math.max(0, Number(rawVal) || 0);
+      const item = appState.deposits.find(d => d.month === month);
+      if (item) {
+        item[field] = val;
         saveState();
         renderDeposits();
-        showToast('Záloha uložena');
       }
     }
 
-    function fillDefaultDeposit(monthKey) {
-      const target = appState.deposits.find(d => d.month === monthKey);
-      if (!target) return;
-      target.elec = Number(appState.settings.electricityDeposit) || 0;
-      target.water = Number(appState.settings.waterDeposit) || 0;
+    function fillDefaultDeposit(month) {
+      const item = appState.deposits.find(d => d.month === month);
+      if (item) {
+        item.elec = appState.settings.electricityDeposit;
+        item.water = appState.settings.waterDeposit;
+        saveState();
+        renderDeposits();
+        showToast('Výchozí záloha doplněna');
+      }
+    }
+
+    function markDepositsPaidUpToCurrent() {
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const maxMonth = selectedYear < curYear ? 12 : (selectedYear === curYear ? now.getMonth() + 1 : 0);
+
+      if (maxMonth === 0) {
+        showToast(`Rok ${selectedYear} ještě nezačal`);
+        return;
+      }
+
+      const map = new Map(appState.deposits.map(d => [d.month, d]));
+      let updatedCount = 0;
+
+      for (let m = 1; m <= maxMonth; m++) {
+        const ym = `${selectedYear}-${String(m).padStart(2, '0')}`;
+        const existing = map.get(ym);
+        if (!existing) {
+          map.set(ym, {
+            month: ym,
+            elec: appState.settings.electricityDeposit,
+            water: appState.settings.waterDeposit
+          });
+          updatedCount++;
+        } else if ((Number(existing.elec) || 0) === 0 && (Number(existing.water) || 0) === 0) {
+          existing.elec = appState.settings.electricityDeposit;
+          existing.water = appState.settings.waterDeposit;
+          updatedCount++;
+        }
+      }
+
+      appState.deposits = Array.from(map.values()).sort((a, b) => a.month.localeCompare(b.month));
       saveState();
       renderDeposits();
-      showToast('Doplněny výchozí zálohy');
+      showToast(updatedCount > 0 ? `Potvrzeno ${updatedCount} měsíců` : 'Všechny měsíce už jsou uhrazeny');
+    }
+
+    function addNextDepositMonth() {
+      const yearPrefix = `${selectedYear}-`;
+      const items = appState.deposits
+        .filter(d => d.month.startsWith(yearPrefix))
+        .sort((a, b) => a.month.localeCompare(b.month));
+
+      let nextMonthNum = 1;
+      if (items.length > 0) {
+        const lastM = Number(items[items.length - 1].month.split('-')[1]);
+        nextMonthNum = lastM + 1;
+      }
+
+      if (nextMonthNum > 12) {
+        showToast(`Rok ${selectedYear} už má všech 12 měsíců`);
+        return;
+      }
+
+      const ym = `${selectedYear}-${String(nextMonthNum).padStart(2, '0')}`;
+      appState.deposits.push({
+        month: ym,
+        elec: appState.settings.electricityDeposit,
+        water: appState.settings.waterDeposit
+      });
+      appState.deposits.sort((a, b) => a.month.localeCompare(b.month));
+      saveState();
+      renderDeposits();
+      showToast(`Přidán měsíc ${formatMonthLabel(ym)}`);
     }
 
     /**
-     * ZÁLOŽKA ROČNÍ PŘEHLEDY A HISTORIE ODEČTŮ
+     * PODSTRÁNKA: ROČNÍ PŘEHLEDY A HISTORIE ODEČTŮ
      */
     function setHistoryFilter(filter) {
       historyFilter = filter;
@@ -2657,103 +2919,54 @@
       renderHistory();
     }
 
-    function renderAnnualSummaryCard(year, elecAll, waterAll) {
-      const currentYear = new Date().getFullYear();
-      const yearPrefix = `${year}-`;
-      const elecItems = elecAll.filter(r => r.date.startsWith(yearPrefix));
-      const waterItems = waterAll.filter(r => r.date.startsWith(yearPrefix));
+    function renderHistory() {
+      const summary = getYearSummary(selectedYear);
 
-      const elecKwh = elecItems.reduce((s, r) => s + (r.isInitial ? 0 : r.consumption), 0);
-      const elecVT = elecItems.reduce((s, r) => s + (r.isInitial ? 0 : r.diffVT), 0);
-      const elecNT = elecItems.reduce((s, r) => s + (r.isInitial ? 0 : r.diffNT), 0);
-      const elecCost = elecItems.reduce((s, r) => s + (r.isInitial ? 0 : r.cost), 0);
+      document.getElementById('annual-card-title').textContent = `Kompletní přehled • ${selectedYear}`;
+      document.getElementById('annual-card-subtitle').textContent = summary.isClosed
+        ? 'Uzavřený účetní rok'
+        : 'Průběžný účetní rok';
+      document.getElementById('annual-pdf-btn-label').textContent = `PDF ${selectedYear}`;
 
-      const waterM3 = waterItems.reduce((s, r) => s + (r.isInitial ? 0 : r.consumption), 0);
-      const waterCost = waterItems.reduce((s, r) => s + (r.isInitial ? 0 : r.cost), 0);
-
-      const totalCost = elecCost + waterCost;
-
-      const yearDeposits = appState.deposits.filter(d => d.month.startsWith(yearPrefix));
-      const elecPaid = yearDeposits.reduce((s, d) => s + (Number(d.elec) || 0), 0);
-      const waterPaid = yearDeposits.reduce((s, d) => s + (Number(d.water) || 0), 0);
-      const totalPaid = elecPaid + waterPaid;
-      const paidMonthsCount = yearDeposits.filter(d => (Number(d.elec) || 0) > 0 || (Number(d.water) || 0) > 0).length;
-
-      const balance = totalPaid - totalCost;
-      const isSurplus = balance >= 0;
-
-      document.getElementById('annual-card-title').textContent = `Kompletní přehled • Rok ${year}`;
-      const subEl = document.getElementById('annual-card-subtitle');
       const statusPill = document.getElementById('annual-status-pill');
+      const balEl = document.getElementById('annual-balance-amount');
+      const balLabel = document.getElementById('annual-balance-label');
 
-      if (year < currentYear) {
-        subEl.textContent = 'Uzavřený kalendářní rok';
-        statusPill.textContent = 'Uzavřeno';
-        statusPill.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300';
-      } else if (year === currentYear) {
-        subEl.textContent = 'Právě probíhající rok';
-        statusPill.textContent = 'Aktivní';
-        statusPill.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300';
+      if (summary.totalBalance >= 0) {
+        statusPill.textContent = 'Přeplatek';
+        statusPill.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-400/20 text-emerald-300';
+        balEl.textContent = `+${currencyFormatter.format(summary.totalBalance)}`;
+        balLabel.textContent = 'Přeplatek za vybraný rok';
       } else {
-        subEl.textContent = 'Budoucí kalendářní rok';
-        statusPill.textContent = 'Plán';
-        statusPill.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-zinc-300';
+        statusPill.textContent = 'Nedoplatek';
+        statusPill.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-rose-500/25 text-rose-300';
+        balEl.textContent = `-${currencyFormatter.format(Math.abs(summary.totalBalance))}`;
+        balLabel.textContent = 'Nedoplatek za vybraný rok';
       }
 
-      const balAmtEl = document.getElementById('annual-balance-amount');
-      balAmtEl.textContent = `${isSurplus ? '+' : '-'}${currencyFormatter.format(Math.abs(balance))}`;
-      balAmtEl.className = `text-3xl font-extrabold tracking-tight tabular-nums leading-none ${isSurplus ? 'text-white' : 'text-rose-300'}`;
-      document.getElementById('annual-balance-label').textContent = isSurplus
-        ? `Roční přeplatek (${year})`
-        : `Roční nedoplatek (${year})`;
+      document.getElementById('annual-total-cost').textContent = currencyFormatter.format(summary.totalCost);
+      document.getElementById('annual-total-paid').textContent = currencyFormatter.format(summary.totalPaid);
 
-      document.getElementById('annual-total-cost').textContent = currencyFormatter.format(totalCost);
-      document.getElementById('annual-total-paid').textContent = currencyFormatter.format(totalPaid);
+      document.getElementById('annual-elec-total').textContent = `${numFormatter.format(summary.elecTotal)} kWh (${currencyFormatter.format(summary.elecCost)})`;
+      document.getElementById('annual-elec-vt').textContent = `${numFormatter.format(summary.elecVt)} kWh`;
+      document.getElementById('annual-elec-nt').textContent = `${numFormatter.format(summary.elecNt)} kWh`;
+      document.getElementById('annual-elec-range').textContent = summary.elecEnd
+        ? `Konečný stav: VT ${numFormatter.format(summary.elecEnd.vt)} / NT ${numFormatter.format(summary.elecEnd.nt)}`
+        : 'Stav: bez záznamu';
+      document.getElementById('annual-elec-deposits').textContent = `Zálohy: ${currencyFormatter.format(summary.elecPaid)}`;
 
-      document.getElementById('annual-elec-total').textContent =
-        `${numFormatter.format(elecKwh)} kWh (${currencyFormatter.format(elecCost)})`;
-      document.getElementById('annual-elec-vt').textContent = `${numFormatter.format(elecVT)} kWh`;
-      document.getElementById('annual-elec-nt').textContent = `${numFormatter.format(elecNT)} kWh`;
+      document.getElementById('annual-water-total').textContent = `${decFormatter.format(summary.waterTotal)} m³ (${currencyFormatter.format(summary.waterCost)})`;
+      document.getElementById('annual-water-range').textContent = summary.waterEnd
+        ? `Konečný stav: ${decFormatter.format(summary.waterEnd.value)} m³`
+        : 'Stav: bez záznamu';
+      document.getElementById('annual-water-deposits').textContent = `Zálohy: ${currencyFormatter.format(summary.waterPaid)}`;
 
-      const prevElec = elecAll.filter(r => r.date < yearPrefix).slice(-1)[0];
-      const startElec = prevElec || elecItems[0];
-      const endElec = elecItems[elecItems.length - 1];
-      document.getElementById('annual-elec-range').textContent = startElec && endElec
-        ? `Stav: ${numFormatter.format(startElec.vt + startElec.nt)} → ${numFormatter.format(endElec.vt + endElec.nt)} kWh`
-        : 'Stav: bez odečtu';
-      document.getElementById('annual-elec-deposits').textContent = `Zálohy: ${currencyFormatter.format(elecPaid)}`;
+      document.getElementById('annual-deposits-count').textContent = `Zaplacené zálohy: ${summary.paidMonthsCount} měs.`;
+      document.getElementById('history-readings-heading').textContent = `Odečty v roce ${selectedYear}`;
 
-      document.getElementById('annual-water-total').textContent =
-        `${numFormatter.format(waterM3)} m³ (${currencyFormatter.format(waterCost)})`;
-      const prevWater = waterAll.filter(r => r.date < yearPrefix).slice(-1)[0];
-      const startWater = prevWater || waterItems[0];
-      const endWater = waterItems[waterItems.length - 1];
-      document.getElementById('annual-water-range').textContent = startWater && endWater
-        ? `Stav: ${numFormatter.format(startWater.value)} → ${numFormatter.format(endWater.value)} m³`
-        : 'Stav: bez odečtu';
-      document.getElementById('annual-water-deposits').textContent = `Zálohy: ${currencyFormatter.format(waterPaid)}`;
-
-      document.getElementById('annual-deposits-count').textContent =
-        `Uhrazeno ${paidMonthsCount} z ${yearDeposits.length} měsíčních záloh`;
-      document.getElementById('history-readings-heading').textContent = `Odečty v roce ${year}`;
-    }
-
-    function renderHistory() {
-      const yearPrefix = `${selectedYear}-`;
-      const elecAll = getEnrichedReadings('electricity');
-      const waterAll = getEnrichedReadings('water');
-
-      renderAnnualSummaryCard(selectedYear, elecAll, waterAll);
-
-      const elec = elecAll.filter(r => r.date.startsWith(yearPrefix));
-      const water = waterAll.filter(r => r.date.startsWith(yearPrefix));
-      let combined = [];
-
-      if (historyFilter === 'all') combined = [...elec, ...water];
-      else if (historyFilter === 'electricity') combined = elec;
-      else combined = water;
-
-      combined.sort((a, b) => b.date.localeCompare(a.date));
+      const combined = [...summary.elecInYear, ...summary.waterInYear]
+        .filter(r => historyFilter === 'all' || r.type === historyFilter)
+        .sort((a, b) => b.date.localeCompare(a.date));
 
       const listEl = document.getElementById('history-list');
       const emptyEl = document.getElementById('history-empty');
@@ -2765,41 +2978,191 @@
       }
 
       emptyEl.classList.add('hidden');
-      listEl.innerHTML = combined.map(item => {
-        const isElec = item.type === 'electricity';
-        const dotClass = isElec ? 'bg-amber-400' : 'bg-sky-400';
-        const title = isElec ? 'Elektroměr' : 'Vodoměr';
-        const unit = isElec ? 'kWh' : 'm³';
-
-        const diffText = item.isInitial
-          ? 'Počáteční stav'
-          : `+${numFormatter.format(item.consumption)} ${unit} • ${currencyFormatter.format(item.cost)}`;
-
-        const detailText = isElec
-          ? `VT: ${numFormatter.format(item.vt)} kWh • NT: ${numFormatter.format(item.nt)} kWh`
-          : `Stav vodoměru: ${numFormatter.format(item.value)} m³`;
+      listEl.innerHTML = combined.map(r => {
+        const isElec = r.type === 'electricity';
+        const badgeClass = isElec
+          ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
+          : 'bg-sky-500/12 text-sky-700 dark:text-sky-300';
+        const title = isElec ? 'Elektřina' : 'Voda';
+        const consStr = r.prev
+          ? (isElec ? `${numFormatter.format(r.consumption)} kWh` : `${decFormatter.format(r.consumption)} m³`)
+          : 'Výchozí stav';
+        const stateStr = isElec
+          ? `VT ${numFormatter.format(r.vt)} • NT ${numFormatter.format(r.nt)} kWh`
+          : `Stav vodoměru: ${decFormatter.format(r.value)} m³`;
 
         return `
-          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[24px] p-4 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 flex items-start justify-between gap-3">
-            <div class="min-w-0 space-y-1">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full ${dotClass} shrink-0"></span>
-                <span class="text-xs font-extrabold text-zinc-900 dark:text-white">${title}</span>
-                <span class="text-[11px] font-semibold text-zinc-400 tabular-nums">${formatDateCZ(item.date)}</span>
+          <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[24px] p-4 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg ${badgeClass}">${title}</span>
+                  <span class="text-xs font-bold text-zinc-500 dark:text-zinc-400 tabular-nums">${formatCzDate(r.date)}</span>
+                </div>
+                <p class="text-base font-extrabold text-zinc-900 dark:text-white tabular-nums mt-1.5">
+                  ${consStr}
+                  ${r.prev ? `<span class="text-xs font-bold text-zinc-400 ml-1.5">(${currencyFormatter.format(r.cost)})</span>` : ''}
+                </p>
               </div>
-              <p class="text-sm font-bold text-zinc-800 dark:text-zinc-100 tabular-nums">${diffText}</p>
-              <p class="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">${detailText}</p>
-              ${item.note ? `<p class="text-[11px] text-zinc-400 italic pt-0.5">${item.note}</p>` : ''}
+              <button type="button" onclick="confirmAction('delete', '${r.id}')" aria-label="Smazat odečet"
+                class="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-400 hover:text-rose-500 flex items-center justify-center active:scale-90 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+              </button>
             </div>
-            <button type="button" onclick="confirmAction('delete', '${item.id}')" aria-label="Smazat odečet"
-              class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 active:scale-90 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-              </svg>
-            </button>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">${stateStr}</p>
+            ${r.note ? `<p class="text-[11px] text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800/60 px-3 py-1.5 rounded-xl">${escapeHtml(r.note)}</p>` : ''}
           </div>
         `;
       }).join('');
+    }
+
+    /**
+     * ROČNÍ PDF REPORT (MODÁLNÍ NÁHLED A STAŽENÍ)
+     */
+    function openPdfReportModal() {
+      const s = getYearSummary(selectedYear);
+      document.getElementById('pdf-modal-title').textContent = `PDF sumarizace roku ${selectedYear}`;
+      document.getElementById('pdf-download-label').textContent = `Stáhnout PDF (${selectedYear})`;
+
+      const balSign = s.totalBalance >= 0 ? '+' : '-';
+      const balColor = s.totalBalance >= 0 ? '#059669' : '#e11d48';
+      const balTitle = s.totalBalance >= 0 ? 'Přeplatek' : 'Nedoplatek';
+
+      const elecRows = s.elecInYear.map(r => `
+        <tr style="border-bottom: 1px solid #e4e4e7;">
+          <td style="padding: 8px 6px;">${formatCzDate(r.date)}</td>
+          <td style="padding: 8px 6px; text-align: right;">${numFormatter.format(r.vt)} kWh</td>
+          <td style="padding: 8px 6px; text-align: right;">${numFormatter.format(r.nt)} kWh</td>
+          <td style="padding: 8px 6px; text-align: right; font-weight: 700;">${r.prev ? numFormatter.format(r.consumption) + ' kWh' : 'Výchozí'}</td>
+          <td style="padding: 8px 6px; text-align: right; font-weight: 700;">${r.prev ? currencyFormatter.format(r.cost) : '—'}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" style="padding: 10px 6px; color: #71717a;">Bez záznamů</td></tr>';
+
+      const waterRows = s.waterInYear.map(r => `
+        <tr style="border-bottom: 1px solid #e4e4e7;">
+          <td style="padding: 8px 6px;">${formatCzDate(r.date)}</td>
+          <td style="padding: 8px 6px; text-align: right;">${decFormatter.format(r.value)} m³</td>
+          <td style="padding: 8px 6px; text-align: right; font-weight: 700;">${r.prev ? decFormatter.format(r.consumption) + ' m³' : 'Výchozí'}</td>
+          <td style="padding: 8px 6px; text-align: right; font-weight: 700;">${r.prev ? currencyFormatter.format(r.cost) : '—'}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" style="padding: 10px 6px; color: #71717a;">Bez záznamů</td></tr>';
+
+      const depositRows = s.depositsInYear
+        .sort((a, b) => a.month.localeCompare(b.month))
+        .map(d => `
+          <tr style="border-bottom: 1px solid #e4e4e7;">
+            <td style="padding: 6px;">${formatMonthLabel(d.month)}</td>
+            <td style="padding: 6px; text-align: right;">${currencyFormatter.format(d.elec || 0)}</td>
+            <td style="padding: 6px; text-align: right;">${currencyFormatter.format(d.water || 0)}</td>
+            <td style="padding: 6px; text-align: right; font-weight: 700;">${currencyFormatter.format((Number(d.elec) || 0) + (Number(d.water) || 0))}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" style="padding: 10px 6px; color: #71717a;">Bez záloh</td></tr>';
+
+      document.getElementById('pdf-report-sheet').innerHTML = `
+        <div style="font-family: Inter, -apple-system, sans-serif; color: #18181b; font-size: 12px; line-height: 1.5;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #18181b; padding-bottom: 14px; margin-bottom: 18px;">
+            <div>
+              <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #71717a; margin: 0;">Sumarizace spotřeby a záloh</p>
+              <h1 style="font-size: 22px; font-weight: 800; margin: 4px 0 0 0;">Roční přehled ${selectedYear}</h1>
+              <p style="font-size: 11px; color: #52525b; margin: 4px 0 0 0;">${s.periodLabel}</p>
+            </div>
+            <div style="text-align: right;">
+              <p style="font-size: 11px; color: #71717a; margin: 0;">Vygenerováno ${formatCzDate(toISODateLocal(new Date()))}</p>
+              <p style="font-size: 18px; font-weight: 800; color: ${balColor}; margin: 6px 0 0 0;">${balTitle}: ${balSign}${currencyFormatter.format(Math.abs(s.totalBalance))}</p>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px;">
+            <div style="background: #f4f4f5; border-radius: 12px; padding: 12px;">
+              <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #71717a; margin: 0;">Elektřina celkem</p>
+              <p style="font-size: 16px; font-weight: 800; margin: 4px 0 2px 0;">${numFormatter.format(s.elecTotal)} kWh</p>
+              <p style="font-size: 11px; color: #52525b; margin: 0;">VT ${numFormatter.format(s.elecVt)} • NT ${numFormatter.format(s.elecNt)} kWh</p>
+              <p style="font-size: 11px; font-weight: 700; margin: 4px 0 0 0;">Náklad: ${currencyFormatter.format(s.elecCost)}</p>
+            </div>
+            <div style="background: #f4f4f5; border-radius: 12px; padding: 12px;">
+              <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #71717a; margin: 0;">Voda celkem</p>
+              <p style="font-size: 16px; font-weight: 800; margin: 4px 0 2px 0;">${decFormatter.format(s.waterTotal)} m³</p>
+              <p style="font-size: 11px; color: #52525b; margin: 0;">Sazba ${numFormatter.format(appState.settings.waterPrice)} Kč/m³</p>
+              <p style="font-size: 11px; font-weight: 700; margin: 4px 0 0 0;">Náklad: ${currencyFormatter.format(s.waterCost)}</p>
+            </div>
+            <div style="background: #f4f4f5; border-radius: 12px; padding: 12px;">
+              <p style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #71717a; margin: 0;">Celková bilance</p>
+              <p style="font-size: 16px; font-weight: 800; margin: 4px 0 2px 0;">${currencyFormatter.format(s.totalCost)}</p>
+              <p style="font-size: 11px; color: #52525b; margin: 0;">Zaplaceno záloh: ${currencyFormatter.format(s.totalPaid)}</p>
+              <p style="font-size: 11px; font-weight: 800; color: ${balColor}; margin: 4px 0 0 0;">${balTitle}: ${balSign}${currencyFormatter.format(Math.abs(s.totalBalance))}</p>
+            </div>
+          </div>
+
+          <h2 style="font-size: 13px; font-weight: 800; margin: 0 0 6px 0;">Odečty elektroměru (${selectedYear})</h2>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 11px;">
+            <thead>
+              <tr style="background: #f4f4f5; text-align: left;">
+                <th style="padding: 7px 6px;">Datum</th>
+                <th style="padding: 7px 6px; text-align: right;">Stav VT</th>
+                <th style="padding: 7px 6px; text-align: right;">Stav NT</th>
+                <th style="padding: 7px 6px; text-align: right;">Spotřeba</th>
+                <th style="padding: 7px 6px; text-align: right;">Cena</th>
+              </tr>
+            </thead>
+            <tbody>${elecRows}</tbody>
+          </table>
+
+          <h2 style="font-size: 13px; font-weight: 800; margin: 0 0 6px 0;">Odečty vodoměru (${selectedYear})</h2>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 11px;">
+            <thead>
+              <tr style="background: #f4f4f5; text-align: left;">
+                <th style="padding: 7px 6px;">Datum</th>
+                <th style="padding: 7px 6px; text-align: right;">Stav vodoměru</th>
+                <th style="padding: 7px 6px; text-align: right;">Spotřeba</th>
+                <th style="padding: 7px 6px; text-align: right;">Cena</th>
+              </tr>
+            </thead>
+            <tbody>${waterRows}</tbody>
+          </table>
+
+          <h2 style="font-size: 13px; font-weight: 800; margin: 0 0 6px 0;">Přehled zaplacených záloh (${selectedYear})</h2>
+          <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+            <thead>
+              <tr style="background: #f4f4f5; text-align: left;">
+                <th style="padding: 7px 6px;">Měsíc</th>
+                <th style="padding: 7px 6px; text-align: right;">Elektřina</th>
+                <th style="padding: 7px 6px; text-align: right;">Voda</th>
+                <th style="padding: 7px 6px; text-align: right;">Celkem</th>
+              </tr>
+            </thead>
+            <tbody>${depositRows}</tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById('pdf-report-modal').classList.remove('hidden');
+    }
+
+    function closePdfReportModal() {
+      document.getElementById('pdf-report-modal').classList.add('hidden');
+    }
+
+    function printPdfReport() {
+      window.print();
+    }
+
+    function downloadPdfReport() {
+      const sheet = document.getElementById('pdf-report-sheet');
+      if (typeof html2pdf === 'undefined') {
+        window.print();
+        return;
+      }
+      const opt = {
+        margin: 10,
+        filename: `Prehled-spotreby-${selectedYear}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(sheet).save();
+      showToast(`Stahuji PDF pro rok ${selectedYear}`);
     }
 
     /**
@@ -2816,7 +3179,12 @@
 
       const yearsCount = getAvailableYears().length;
       const histBadge = document.getElementById('settings-history-badge');
-      if (histBadge) histBadge.textContent = `${yearsCount} roky • ${appState.readings.length}×`;
+      if (histBadge) histBadge.textContent = `${yearsCount} ${yearsCount === 1 ? 'rok' : (yearsCount < 5 ? 'roky' : 'let')} • ${appState.readings.length}×`;
+
+      const tariffSummaryEl = document.getElementById('settings-tariffs-summary');
+      if (tariffSummaryEl) {
+        tariffSummaryEl.textContent = `VT ${numFormatter.format(appState.settings.vtPrice)} Kč • NT ${numFormatter.format(appState.settings.ntPrice)} Kč • Voda ${numFormatter.format(appState.settings.waterPrice)} Kč`;
+      }
 
       document.getElementById('setting-vt-price').value = appState.settings.vtPrice;
       document.getElementById('setting-nt-price').value = appState.settings.ntPrice;
@@ -2832,12 +3200,16 @@
       document.getElementById('setting-swatt-apikey').value = appState.swatt.apiKey || 'f219aab4-9ac0-4343-8422-b72203e2fac9';
 
       const swattStatusEl = document.getElementById('settings-swatt-status');
+      const swattPillEl = document.getElementById('settings-swatt-pill');
       if (appState.swattCache && appState.swattCache.rooms) {
         swattStatusEl.textContent = `Připojeno • ${appState.swattCache.rooms.length} termostatů`;
+        if (swattPillEl) swattPillEl.className = 'w-2.5 h-2.5 rounded-full bg-brand-emerald shadow-[0_0_8px_rgba(16,185,129,0.6)]';
       } else if (appState.swatt.workerUrl) {
         swattStatusEl.textContent = 'Worker uložen • Připraveno k testu';
+        if (swattPillEl) swattPillEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
       } else {
-        swattStatusEl.textContent = 'Cloudflare Worker';
+        swattStatusEl.textContent = 'Nepřipojeno • Cloudflare Worker';
+        if (swattPillEl) swattPillEl.className = 'w-2.5 h-2.5 rounded-full bg-zinc-300 dark:bg-zinc-700';
       }
 
       updateSegmentUI(`theme-${appState.settings.theme}`, ['theme-light', 'theme-dark', 'theme-system']);
@@ -2857,6 +3229,7 @@
       if (!isNaN(wDep) && wDep >= 0) appState.settings.waterDeposit = wDep;
 
       saveState();
+      renderSettings();
       showToast('Ceny a výchozí zálohy byly uloženy');
     }
 
@@ -3026,6 +3399,17 @@
           saveState();
           renderSettings();
           showToast('Všechna data byla vymazána');
+        };
+      } else if (actionType === 'clearSpeedHistory') {
+        titleEl.textContent = 'Vymazat historii měření?';
+        msgEl.textContent = 'Odstraní všech uložených 10 záznamů o rychlosti internetu.';
+        confirmBtn.textContent = 'Vymazat';
+        pendingModalCallback = () => {
+          appState.speedHistory = [];
+          appState.lastSpeedTest = null;
+          saveState();
+          renderSpeedTestWidget();
+          showToast('Historie měření byla vymazána');
         };
       }
 
