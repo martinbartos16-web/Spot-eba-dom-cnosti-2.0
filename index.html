@@ -261,7 +261,42 @@
           </div>
         </div>
 
-        <!-- 2. WIDGET: SVOZ ODPADU 2027 (ZDABOŘ) -->
+        <!-- 2. WIDGET: PODLAHOVÉ TOPENÍ (SWATT) -->
+        <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl bg-orange-500/12 dark:bg-orange-500/15 text-orange-500 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 00.495-7.467 5.99 5.99 0 00-1.925 3.546 5.974 5.974 0 01-2.133-1A3.75 3.75 0 0012 18z" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <h2 class="text-sm font-bold text-zinc-900 dark:text-white leading-tight truncate">Podlahové topení (SWATT)</h2>
+                <p id="swatt-last-sync" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">Nepřipojeno</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div id="swatt-period-toggle" class="hidden grid grid-cols-2 p-0.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">
+                <button type="button" id="swatt-view-month" onclick="setSwattViewType(2)" class="px-2 py-1 rounded-lg bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-2xs transition">30 dní</button>
+                <button type="button" id="swatt-view-year" onclick="setSwattViewType(4)" class="px-2 py-1 rounded-lg text-zinc-500 dark:text-zinc-400 transition">Rok</button>
+              </div>
+              <button type="button" id="swatt-refresh-btn" onclick="fetchSwattData(true)" aria-label="Načíst data ze SWATT"
+                class="hidden w-9 h-9 rounded-xl bg-orange-500/10 hover:bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center active:scale-90 transition">
+                <svg id="swatt-refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Obsah SWATT widgetu -->
+          <div id="swatt-widget-body">
+            <!-- Plní se dynamicky v JS -->
+          </div>
+        </div>
+
+        <!-- 3. WIDGET: SVOZ ODPADU 2027 (ZDABOŘ) -->
         <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80">
           <div class="flex items-center justify-between gap-2 mb-4">
             <div class="flex items-center gap-3">
@@ -573,6 +608,88 @@
           </button>
         </div>
 
+        <!-- Propojení SWATT (Podlahové topení) -->
+        <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-orange-500/12 text-orange-500 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-zinc-900 dark:text-white leading-tight">Podlahové topení (SWATT)</h3>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Přímé napojení přes Cloudflare Worker</p>
+              </div>
+            </div>
+            <button type="button" onclick="openSwattWorkerModal()"
+              class="text-[11px] font-bold text-orange-600 dark:text-orange-400 bg-orange-500/10 px-2.5 py-1.5 rounded-xl active:scale-95 transition shrink-0">
+              Kód Workeru
+            </button>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="setting-swatt-worker" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                URL vašeho Cloudflare Workeru
+              </label>
+              <input type="url" id="setting-swatt-worker" placeholder="https://swatt-bridge.vase-jmeno.workers.dev"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="setting-swatt-user" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  E-mail (SWATT)
+                </label>
+                <input type="email" id="setting-swatt-user" placeholder="vas@email.cz" autocomplete="username"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+              </div>
+              <div>
+                <label for="setting-swatt-pass" class="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Heslo (SWATT)
+                </label>
+                <input type="password" id="setting-swatt-pass" placeholder="••••••••" autocomplete="current-password"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+              </div>
+            </div>
+
+            <!-- Pokročilé parametry OJ Electronics -->
+            <details class="rounded-2xl bg-zinc-100/70 dark:bg-zinc-800/50 p-3 text-xs">
+              <summary class="font-semibold text-zinc-600 dark:text-zinc-300 cursor-pointer select-none">
+                Pokročilé parametry (Host, Customer ID, API klíč)
+              </summary>
+              <div class="mt-3 space-y-2.5">
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="col-span-2">
+                    <label for="setting-swatt-host" class="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">Server (Host)</label>
+                    <input type="text" id="setting-swatt-host" placeholder="ocd5.azurewebsites.net"
+                      class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-medium text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  </div>
+                  <div>
+                    <label for="setting-swatt-cid" class="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">Customer ID</label>
+                    <input type="number" id="setting-swatt-cid" placeholder="99"
+                      class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-bold text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  </div>
+                </div>
+                <div>
+                  <label for="setting-swatt-apikey" class="block text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">API klíč (OJ Electronics)</label>
+                  <input type="text" id="setting-swatt-apikey" placeholder="f219aab4-9ac0-4343-8422-b72203e2fac9"
+                    class="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <button type="button" onclick="saveAndTestSwatt()"
+            class="w-full py-3.5 rounded-2xl bg-orange-500 text-white font-bold text-sm shadow-md shadow-orange-500/20 active:scale-[0.98] transition">
+            Uložit a otestovat připojení
+          </button>
+          <p class="text-[11px] text-zinc-400 dark:text-zinc-500 leading-relaxed">
+            Údaje zůstávají uložené výhradně v paměti vašeho telefonu a posílají se přes HTTPS pouze na váš vlastní Cloudflare Worker.
+          </p>
+        </div>
+
         <!-- Vzhled -->
         <div class="bg-surface-cardLight dark:bg-surface-cardDark rounded-[26px] p-5 shadow-soft dark:shadow-soft-dark border border-zinc-200/70 dark:border-zinc-800/80 space-y-3">
           <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Vzhled aplikace</h3>
@@ -778,6 +895,37 @@
   </div>
 
   <!-- ========================================================= -->
+  <!-- MODÁLNÍ OKNO: KÓD PRO CLOUDFLARE WORKER (SWATT)           -->
+  <!-- ========================================================= -->
+  <div id="swatt-worker-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-sm">
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto bg-surface-light dark:bg-surface-cardDark rounded-t-[30px] sm:rounded-[30px] shadow-2xl border-t sm:border border-zinc-200/70 dark:border-zinc-800 flex flex-col">
+      <div class="sticky top-0 z-10 bg-surface-light/95 dark:bg-surface-cardDark/95 backdrop-blur-xl px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-widest text-orange-500">Cloudflare Workers</p>
+          <h3 class="text-base font-extrabold text-zinc-900 dark:text-white">Kód meziserveru pro SWATT</h3>
+        </div>
+        <button onclick="closeSwattWorkerModal()" aria-label="Zavřít"
+          class="w-9 h-9 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center active:scale-90 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+          Zkopírujte tento kód do nového Workeru na <strong>dash.cloudflare.com</strong> (Workers &amp; Pages → Create Worker → Deploy) a jeho URL pak vložte do Nastavení v této aplikaci.
+        </p>
+        <textarea id="swatt-worker-code" readonly rows="12"
+          class="w-full p-3 rounded-2xl bg-zinc-900 text-emerald-300 font-mono text-[11px] leading-relaxed focus:outline-none resize-none"></textarea>
+        <button type="button" onclick="copySwattWorkerCode()"
+          class="w-full py-3.5 rounded-2xl bg-brand-iosBlue text-white font-bold text-sm active:scale-[0.98] transition">
+          Zkopírovat kód do schránky
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- VLASTNÍ MODÁLNÍ OKNO (náhrada za confirm())               -->
   <!-- ========================================================= -->
   <div id="custom-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/55 backdrop-blur-sm">
@@ -878,6 +1026,16 @@
         theme: 'system',
         wasteSwapMon: false
       },
+      swatt: {
+        workerUrl: '',
+        username: '',
+        password: '',
+        host: 'ocd5.azurewebsites.net',
+        customerId: 99,
+        apiKey: 'f219aab4-9ac0-4343-8422-b72203e2fac9',
+        viewType: 2
+      },
+      swattCache: null,
       readings: [],
       deposits: [],
       wasteSchedule: {}
@@ -1043,6 +1201,8 @@
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
             appState.settings = { ...appState.settings, ...(parsed.settings || {}) };
+            appState.swatt = { ...appState.swatt, ...(parsed.swatt || {}) };
+            appState.swattCache = parsed.swattCache || null;
             appState.readings = Array.isArray(parsed.readings) ? parsed.readings : [];
             appState.deposits = Array.isArray(parsed.deposits) ? parsed.deposits : [];
             appState.wasteSchedule = (parsed.wasteSchedule && Object.keys(parsed.wasteSchedule).length > 0)
@@ -1172,6 +1332,7 @@
       renderBalanceCard(elecEnriched, waterEnriched);
       renderElectricityCard(elecEnriched);
       renderWaterCard(waterEnriched);
+      renderSwattWidget();
       renderWasteWidget();
     }
 
@@ -1357,6 +1518,296 @@
           : 'text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums bg-rose-500/20 text-rose-300';
       } else {
         trendEl.classList.add('hidden');
+      }
+    }
+
+    /**
+     * MODUL: PODLAHOVÉ TOPENÍ (SWATT / OJ ELECTRONICS)
+     */
+    const SWATT_WORKER_SOURCE = `export default {
+  async fetch(request) {
+    const cors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    };
+    if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
+    if (request.method !== 'POST') return new Response('Only POST', { status: 405, headers: cors });
+
+    try {
+      const body = await request.json();
+      const host = (body.host || 'ocd5.azurewebsites.net').replace(/^https?:\\/\\//, '').replace(/\\/+$/, '');
+      const apiKey = body.apiKey || 'f219aab4-9ac0-4343-8422-b72203e2fac9';
+      const customerId = Number(body.customerId || 99);
+      const viewType = Number(body.viewType || 2); // 2 = 30 dní, 4 = Rok
+
+      // 1. Přihlášení k OJ Electronics / SWATT
+      const loginRes = await fetch(\`https://\${host}/api/UserProfile/SignIn\`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          APIKEY: apiKey,
+          ClientSWVersion: 1,
+          CustomerId: customerId,
+          UserName: body.username,
+          Password: body.password
+        })
+      });
+      const loginData = await loginRes.json();
+      if (!loginData || !loginData.SessionId) {
+        return new Response(JSON.stringify({
+          error: 'Přihlášení do SWATT selhalo. Zkontrolujte e-mail, heslo nebo Customer ID (např. 99 nebo 1).',
+          details: loginData
+        }), { status: 401, headers: { ...cors, 'Content-Type': 'application/json' } });
+      }
+      const sessionId = loginData.SessionId;
+
+      // 2. Načtení všech skupin a termostatů
+      const grpRes = await fetch(\`https://\${host}/api/Group/GroupContents?sessionid=\${encodeURIComponent(sessionId)}&APIKEY=\${encodeURIComponent(apiKey)}\`);
+      const grpData = await grpRes.json();
+      const groups = grpData.GroupContents || [];
+      const today = new Date().toISOString().split('T')[0];
+      const rooms = [];
+
+      for (const g of groups) {
+        for (const t of (g.Thermostats || [])) {
+          let energyKwh = 0;
+          try {
+            const eRes = await fetch(\`https://\${host}/api/EnergyUsage/GetEnergyUsage?sessionid=\${encodeURIComponent(sessionId)}\`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                APIKEY: apiKey,
+                ThermostatID: String(t.SerialNumber),
+                DateTime: today,
+                History: 0,
+                ViewType: viewType
+              })
+            });
+            const eData = await eRes.json();
+            const usageArr = eData?.EnergyUsage?.[0]?.Usage || [];
+            energyKwh = usageArr.reduce((sum, item) => sum + (Number(item.EnergyKWattHour) || 0), 0);
+          } catch (_) {}
+
+          const rawTemp = t.FloorTemperature || t.RoomTemperature || 0;
+          rooms.push({
+            id: String(t.SerialNumber || ''),
+            name: t.ThermostatName || g.GroupName || 'Místnost',
+            tempC: rawTemp > 100 ? Number((rawTemp / 100).toFixed(1)) : Number(rawTemp),
+            heating: Boolean(t.Heating),
+            online: t.Online !== false,
+            energyKwh: Number(energyKwh.toFixed(2))
+          });
+        }
+      }
+
+      return new Response(JSON.stringify({
+        syncedAt: new Date().toISOString(),
+        viewType,
+        rooms
+      }), { headers: { ...cors, 'Content-Type': 'application/json' } });
+    } catch (err) {
+      return new Response(JSON.stringify({ error: err.message || 'Chyba meziserveru' }), {
+        status: 500,
+        headers: { ...cors, 'Content-Type': 'application/json' }
+      });
+    }
+  }
+};`;
+
+    function isSwattConfigured() {
+      const s = appState.swatt || {};
+      return Boolean(s.workerUrl && s.username && s.password);
+    }
+
+    function renderSwattWidget() {
+      const bodyEl = document.getElementById('swatt-widget-body');
+      const syncEl = document.getElementById('swatt-last-sync');
+      const refreshBtn = document.getElementById('swatt-refresh-btn');
+      const periodToggle = document.getElementById('swatt-period-toggle');
+      if (!bodyEl) return;
+
+      const configured = isSwattConfigured();
+      refreshBtn.classList.toggle('hidden', !configured);
+      periodToggle.classList.toggle('hidden', !configured);
+
+      if (configured) {
+        const vt = appState.swatt.viewType || 2;
+        updateSegmentUI(vt === 4 ? 'swatt-view-year' : 'swatt-view-month', ['swatt-view-month', 'swatt-view-year']);
+      }
+
+      if (!configured) {
+        syncEl.textContent = 'Nepřipojeno';
+        bodyEl.innerHTML = `
+          <div class="rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/60 p-4 flex items-center justify-between gap-3">
+            <p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Připojte svůj účet <strong>SWATT</strong> a sledujte spotřebu i teplotu místností na jednom místě.
+            </p>
+            <button type="button" onclick="switchTab('settings')"
+              class="px-3.5 py-2 rounded-xl bg-orange-500 text-white text-xs font-bold shrink-0 active:scale-95 transition">
+              Nastavit
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const cache = appState.swattCache;
+      if (!cache || !Array.isArray(cache.rooms)) {
+        syncEl.textContent = 'Připraveno k načtení';
+        bodyEl.innerHTML = `
+          <button type="button" onclick="fetchSwattData(true)"
+            class="w-full py-3 rounded-2xl bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-bold active:scale-[0.98] transition">
+            Načíst aktuální data ze SWATT
+          </button>
+        `;
+        return;
+      }
+
+      const syncedDate = new Date(cache.syncedAt);
+      const timeStr = isNaN(syncedDate.getTime())
+        ? ''
+        : syncedDate.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+      const periodText = cache.viewType === 4 ? 'Poslední rok' : 'Posledních 30 dní';
+      syncEl.textContent = `${periodText} • Aktualizováno ${timeStr}`;
+
+      const totalKwh = cache.rooms.reduce((sum, r) => sum + (Number(r.energyKwh) || 0), 0);
+      const avgPrice = appState.settings.ntPrice || appState.settings.vtPrice || 5;
+      const totalCost = totalKwh * avgPrice;
+      const heatingCount = cache.rooms.filter(r => r.heating).length;
+
+      const roomsHtml = cache.rooms.length === 0
+        ? `<p class="text-xs text-zinc-500 dark:text-zinc-400 text-center py-2">Na účtu nebyly nalezeny žádné termostaty.</p>`
+        : cache.rooms.map(r => {
+            const roomCost = (Number(r.energyKwh) || 0) * avgPrice;
+            const statusPill = !r.online
+              ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-500">Offline</span>`
+              : r.heating
+                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400">Topí</span>`
+                : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">Klid</span>`;
+
+            return `
+              <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-800/80">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <p class="text-xs font-bold text-zinc-900 dark:text-white truncate">${escapeHtml(r.name)}</p>
+                    ${statusPill}
+                  </div>
+                  <p class="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums mt-0.5">
+                    Teplota: <strong class="text-zinc-700 dark:text-zinc-200">${numFormatter.format(r.tempC)} °C</strong>
+                  </p>
+                </div>
+                <div class="text-right shrink-0 tabular-nums">
+                  <p class="text-xs font-extrabold text-zinc-900 dark:text-white">${numFormatter.format(r.energyKwh)} kWh</p>
+                  <p class="text-[11px] font-semibold text-orange-600 dark:text-orange-400">${currencyFormatter.format(roomCost)}</p>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      bodyEl.innerHTML = `
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <div class="rounded-2xl bg-orange-500/[0.08] dark:bg-orange-500/10 border border-orange-500/15 px-3.5 py-2.5 tabular-nums">
+            <p class="text-[11px] font-semibold text-orange-700 dark:text-orange-300">Spotřeba topení</p>
+            <p class="text-lg font-extrabold text-zinc-900 dark:text-white leading-tight mt-0.5">${numFormatter.format(totalKwh)} <span class="text-xs font-semibold text-zinc-500">kWh</span></p>
+          </div>
+          <div class="rounded-2xl bg-zinc-100/90 dark:bg-zinc-800/70 border border-zinc-200/60 dark:border-zinc-700/60 px-3.5 py-2.5 tabular-nums">
+            <p class="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Odhad ceny (NT)</p>
+            <p class="text-lg font-extrabold text-zinc-900 dark:text-white leading-tight mt-0.5">${currencyFormatter.format(totalCost)}</p>
+            <p class="text-[10px] text-zinc-400 mt-0.5">${heatingCount > 0 ? `Aktuálně topí: ${heatingCount}` : 'Všechny okruhy v klidu'}</p>
+          </div>
+        </div>
+        <div class="space-y-2">${roomsHtml}</div>
+      `;
+    }
+
+    function setSwattViewType(viewType) {
+      appState.swatt.viewType = viewType;
+      saveState();
+      updateSegmentUI(viewType === 4 ? 'swatt-view-year' : 'swatt-view-month', ['swatt-view-month', 'swatt-view-year']);
+      fetchSwattData(true);
+    }
+
+    async function fetchSwattData(showFeedback = false) {
+      if (!isSwattConfigured()) {
+        if (showFeedback) showToast('Nejprve vyplňte údaje SWATT v Nastavení', true);
+        return false;
+      }
+
+      const icon = document.getElementById('swatt-refresh-icon');
+      if (icon) icon.classList.add('animate-spin');
+
+      try {
+        const s = appState.swatt;
+        const response = await fetch(s.workerUrl.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: s.username.trim(),
+            password: s.password,
+            host: (s.host || 'ocd5.azurewebsites.net').trim(),
+            customerId: Number(s.customerId) || 99,
+            apiKey: (s.apiKey || 'f219aab4-9ac0-4343-8422-b72203e2fac9').trim(),
+            viewType: Number(s.viewType) || 2
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok || data.error) {
+          throw new Error(data.error || `Chyba serveru (${response.status})`);
+        }
+
+        appState.swattCache = data;
+        saveState();
+        renderSwattWidget();
+        if (showFeedback) showToast(`SWATT aktualizován (${(data.rooms || []).length} místností)`);
+        return true;
+      } catch (err) {
+        console.error('SWATT chyba:', err);
+        if (showFeedback) showToast(err.message || 'Nepodařilo se připojit ke SWATT', true);
+        return false;
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
+    async function saveAndTestSwatt() {
+      appState.swatt.workerUrl = document.getElementById('setting-swatt-worker').value.trim();
+      appState.swatt.username = document.getElementById('setting-swatt-user').value.trim();
+      appState.swatt.password = document.getElementById('setting-swatt-pass').value;
+      appState.swatt.host = document.getElementById('setting-swatt-host').value.trim() || 'ocd5.azurewebsites.net';
+      appState.swatt.customerId = Number(document.getElementById('setting-swatt-cid').value) || 99;
+      appState.swatt.apiKey = document.getElementById('setting-swatt-apikey').value.trim() || 'f219aab4-9ac0-4343-8422-b72203e2fac9';
+      saveState();
+
+      if (!isSwattConfigured()) {
+        showToast('Vyplňte URL Workeru, e-mail i heslo', true);
+        return;
+      }
+
+      showToast('Testuji připojení ke SWATT...');
+      const ok = await fetchSwattData(true);
+      if (ok) switchTab('overview');
+    }
+
+    function openSwattWorkerModal() {
+      document.getElementById('swatt-worker-code').value = SWATT_WORKER_SOURCE;
+      document.getElementById('swatt-worker-modal').classList.remove('hidden');
+    }
+
+    function closeSwattWorkerModal() {
+      document.getElementById('swatt-worker-modal').classList.add('hidden');
+    }
+
+    function copySwattWorkerCode() {
+      const textarea = document.getElementById('swatt-worker-code');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Kód Workeru byl zkopírován');
+      } catch (err) {
+        showToast('Nepodařilo se zkopírovat kód', true);
       }
     }
 
@@ -1990,6 +2441,12 @@
       document.getElementById('setting-water-price').value = String(appState.settings.waterPrice).replace('.', ',');
       document.getElementById('setting-elec-deposit').value = String(appState.settings.electricityDeposit).replace('.', ',');
       document.getElementById('setting-water-deposit').value = String(appState.settings.waterDeposit).replace('.', ',');
+      document.getElementById('setting-swatt-worker').value = appState.swatt.workerUrl || '';
+      document.getElementById('setting-swatt-user').value = appState.swatt.username || '';
+      document.getElementById('setting-swatt-pass').value = appState.swatt.password || '';
+      document.getElementById('setting-swatt-host').value = appState.swatt.host || 'ocd5.azurewebsites.net';
+      document.getElementById('setting-swatt-cid').value = appState.swatt.customerId || 99;
+      document.getElementById('setting-swatt-apikey').value = appState.swatt.apiKey || 'f219aab4-9ac0-4343-8422-b72203e2fac9';
       updateSegmentUI(`theme-${appState.settings.theme}`, ['theme-light', 'theme-dark', 'theme-system']);
     }
 
